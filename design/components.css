@@ -1,0 +1,456 @@
+/* Mova — Dark Aero (dusk lilac) components. Every value comes from tokens.css. Class prefix: mova- */
+
+/* ================= Base ================= */
+.mova-root {
+  position: relative;
+  color: var(--text);
+  background-color: var(--night);
+  font-family: var(--font-ui);
+  font-size: 17px; line-height: 26px; font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+}
+.mova-root *, .mova-root *::before, .mova-root *::after { box-sizing: border-box; }
+:where(.mova-root) :where(button) { font: inherit; color: inherit; }
+.mova-icon { display: block; flex: none; }
+
+/* ================= World: the ambient background =================
+   Layers, back to front: gradient sea, light pools (caustics), wave bands, dot grid, bubbles.
+   Only transform and opacity animate. data-ambient tints it per screen. */
+.mova-world {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(120% 80% at 50% 115%, var(--dusk-hi) 0%, transparent 60%),
+    radial-gradient(90% 70% at 15% 0%, var(--dusk) 0%, transparent 65%),
+    radial-gradient(70% 60% at 100% 30%, rgba(255, 140, 200, 0.10) 0%, transparent 70%),
+    linear-gradient(180deg, var(--night) 0%, var(--abyss) 100%);
+}
+.mova-world[data-ambient="saga"] {
+  background:
+    radial-gradient(120% 80% at 50% 115%, rgba(255, 120, 190, 0.22) 0%, transparent 60%),
+    radial-gradient(90% 70% at 10% 0%, var(--dusk) 0%, transparent 65%),
+    linear-gradient(180deg, var(--night) 0%, var(--abyss) 100%);
+}
+.mova-world[data-ambient="calm"] {
+  background:
+    radial-gradient(100% 70% at 50% 110%, var(--dusk) 0%, transparent 60%),
+    linear-gradient(180deg, var(--night) 0%, var(--abyss) 100%);
+}
+.mova-world[data-ambient="setup"] {
+  background:
+    radial-gradient(70% 60% at 50% 45%, var(--dusk-hi) 0%, transparent 70%),
+    radial-gradient(120% 80% at 50% 120%, rgba(150, 110, 255, 0.22) 0%, transparent 60%),
+    linear-gradient(180deg, var(--night) 0%, var(--abyss) 100%);
+}
+.mova-world__pool {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--caustic), transparent);
+  animation: mova-drift var(--duration-drift) var(--ease-drift) infinite alternate;
+}
+.mova-world__tint {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--tint, rgba(255, 154, 90, 0.18)), transparent);
+  transition: background var(--duration-screen) var(--ease-out);
+}
+.mova-world__waves { position: absolute; left: -5%; right: -5%; bottom: -2%; height: 34%; animation: mova-sway calc(var(--duration-drift) * 1.4) var(--ease-drift) infinite alternate; }
+.mova-world__waves svg { width: 100%; height: 100%; display: block; }
+.mova-world__dots {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.7px);
+  background-size: var(--space-5) var(--space-5);
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 40%, #000 30%, transparent 85%);
+          mask-image: radial-gradient(120% 90% at 50% 40%, #000 30%, transparent 85%);
+}
+.mova-bubble {
+  position: absolute; border-radius: 50%;
+  width: var(--s, 18px); height: var(--s, 18px);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55) 0 12%, transparent 22%),
+    radial-gradient(circle at 50% 50%, transparent 58%, var(--bubble) 72%, transparent 76%);
+  box-shadow: inset 0 0 0 1px var(--bubble);
+  opacity: var(--o, 0.7);
+  animation: mova-rise var(--t, 30s) linear infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes mova-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(60px, -30px) scale(1.12); } }
+@keyframes mova-sway { from { transform: translateX(0); } to { transform: translateX(-3%); } }
+@keyframes mova-rise { 0% { transform: translateY(60px); opacity: 0; } 15% { opacity: var(--o, 0.7); } 85% { opacity: var(--o, 0.7); } 100% { transform: translateY(-240px); opacity: 0; } }
+
+/* ================= Materials ================= */
+.mova-solid {
+  background: linear-gradient(180deg, var(--solid-2) 0%, var(--solid) 100%);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-2), var(--bevel-soft);
+}
+.mova-glass {
+  background: linear-gradient(180deg, var(--glass-shine) 0%, rgba(255, 255, 255, 0) 38%), var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow-3), var(--bevel-soft);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+          backdrop-filter: blur(18px) saturate(140%);
+}
+.mova-glass--strong { background: linear-gradient(180deg, var(--glass-shine) 0%, rgba(255, 255, 255, 0) 30%), var(--glass-strong); }
+.mova-glass--video { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 35%), var(--overlay); }
+.mova-well { background: var(--well); box-shadow: var(--well-inset); border: 1px solid var(--line); }
+
+/* Gloss: a curved top highlight, a bevel and a colour. --g1 top, --g2 bottom. */
+.mova-gloss {
+  --g1: var(--graphite); --g2: var(--solid);
+  position: relative; isolation: isolate;
+  background: linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow-2), var(--bevel);
+}
+.mova-gloss::before {
+  content: ""; position: absolute; left: 6%; right: 6%; top: 2px; height: 48%; z-index: -1;
+  border-radius: 999px 999px 40% 40% / 999px 999px 30% 30%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.04));
+  pointer-events: none;
+}
+.mova-gloss--accent { --g1: var(--accent-top); --g2: var(--accent-deep); color: var(--on-accent); }
+.mova-gloss--lime { --g1: var(--lime); --g2: var(--lime-deep); color: var(--on-lime); }
+.mova-gloss--rose { --g1: var(--rose); --g2: var(--rose-deep); color: var(--on-rose); }
+.mova-gloss--orange { --g1: var(--orange); --g2: var(--orange-deep); color: var(--on-orange); }
+
+/* ================= Selection =================
+   Selected = lit: rim light (glow), lift, small pop, under-glow and a one-off light sweep.
+   .mova-ring marks anything selectable; .is-selected or :focus-visible lights it. */
+.mova-ring { position: relative; --ring-radius: var(--radius-md); }
+.mova-ring::after {
+  content: ""; position: absolute; inset: -3px; border-radius: calc(var(--ring-radius) + 3px);
+  box-shadow: var(--glow); opacity: 0; pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.mova-ring.is-selected::after, .mova-ring:focus-visible::after,
+.is-selected > .mova-ring::after, :focus-visible > .mova-ring::after { opacity: 1; }
+.mova-ring:focus-visible { outline: none; }
+.mova-sweep { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 2; }
+.mova-sweep::before {
+  content: ""; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.0) 20%, rgba(255, 255, 255, 0.35) 50%, rgba(255, 255, 255, 0) 80%, transparent 100%);
+  transform: skewX(-12deg);
+}
+.is-selected > * > .mova-sweep::before, .is-selected > .mova-sweep::before { animation: mova-sweep var(--duration-sweep) var(--ease-out) 1 both; }
+@keyframes mova-sweep { from { left: -60%; } to { left: 130%; } }
+
+/* ================= Button ================= */
+.mova-btn {
+  --g1: var(--graphite); --g2: var(--solid);
+  position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
+  height: var(--control-h); padding: 0 var(--space-5);
+  border: 1px solid var(--glass-edge); border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
+  color: var(--text);
+  font-family: var(--font-ui); font-size: 16px; line-height: 20px; font-weight: 700;
+  box-shadow: var(--shadow-2), var(--bevel);
+  cursor: pointer; white-space: nowrap; --ring-radius: 24px;
+  transition: transform var(--duration-fast) var(--ease-pop), box-shadow var(--duration-fast) var(--ease-out), filter var(--duration-fast) var(--ease-out);
+}
+.mova-btn::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 2px; height: 46%; z-index: -1;
+  border-radius: 999px 999px 40% 40% / 999px 999px 30% 30%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.03));
+  pointer-events: none;
+}
+.mova-btn .mova-icon { width: 22px; height: 22px; margin-left: calc(-1 * var(--space-1)); }
+.mova-btn--primary { --g1: var(--accent-top); --g2: var(--accent-deep); color: var(--on-accent); text-shadow: 0 1px 1px rgba(40, 10, 90, 0.45); }
+.mova-btn--primary::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.05)); }
+.mova-btn--lime { --g1: var(--lime); --g2: var(--lime-deep); color: var(--on-lime); }
+.mova-btn--quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--text-muted); }
+.mova-btn--quiet::before { display: none; }
+.mova-btn--danger { color: var(--danger); }
+.mova-btn--icon { width: var(--control-h); padding: 0; }
+.mova-btn--icon .mova-icon { margin: 0; }
+.mova-btn--round-lg { width: 76px; height: 76px; padding: 0; --ring-radius: 38px; }
+.mova-btn--round-lg .mova-icon { width: 34px; height: 34px; margin: 0; }
+.mova-btn--lg { height: 60px; padding: 0 var(--space-6); font-size: 18px; --ring-radius: 30px; }
+.mova-btn:hover, .mova-btn.is-hover { transform: translateY(-2px); filter: brightness(1.12); }
+.mova-btn.is-selected, .mova-btn:focus-visible { transform: translateY(-2px) scale(1.05); box-shadow: var(--shadow-3), var(--bevel), var(--under-glow); filter: brightness(1.1); }
+.mova-btn:active, .mova-btn.is-pressed { transform: translateY(1px) scale(0.96); box-shadow: var(--shadow-1), inset 0 2px 6px rgba(0, 0, 0, 0.45); filter: brightness(0.95); transition-duration: var(--duration-press); }
+.mova-btn:disabled { opacity: 0.45; box-shadow: none; cursor: default; transform: none; filter: none; }
+.mova-btn:disabled::after { display: none; }
+
+/* ================= Chip ================= */
+.mova-chip {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-1);
+  height: 28px; padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--solid-3), var(--solid-2));
+  border: 1px solid var(--glass-edge);
+  color: var(--text-muted);
+  font-family: var(--font-ui); font-size: 13px; line-height: 16px; font-weight: 800; letter-spacing: 0.02em;
+  box-shadow: var(--shadow-1), var(--bevel-soft);
+  white-space: nowrap;
+}
+.mova-chip .mova-icon { width: 16px; height: 16px; }
+.mova-chip--accent { background: linear-gradient(180deg, var(--accent-hi), var(--accent-deep)); color: var(--on-accent); box-shadow: var(--shadow-1), var(--bevel); }
+.mova-chip--lime { background: linear-gradient(180deg, var(--lime), var(--lime-deep)); color: var(--on-lime); box-shadow: var(--shadow-1), var(--bevel); }
+.mova-chip--sun { background: linear-gradient(180deg, var(--lime), var(--lime-deep)); color: var(--on-lime); box-shadow: var(--shadow-1), var(--bevel); }
+.mova-chip--orange { background: linear-gradient(180deg, var(--orange), var(--orange-deep)); color: var(--on-orange); box-shadow: var(--shadow-1), var(--bevel); }
+.mova-chip--rose { background: linear-gradient(180deg, var(--rose), var(--rose-deep)); color: var(--on-rose); box-shadow: var(--shadow-1), var(--bevel); }
+.mova-chip--success { color: var(--success); }
+
+/* ================= Poster tile ================= */
+.mova-poster { position: relative; display: flex; flex-direction: column; gap: var(--space-3); width: var(--tile-w); cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out); }
+.mova-poster--sm { width: 152px; }
+.mova-poster--lg { width: var(--tile-w-lg); }
+.mova-poster__frame {
+  position: relative; aspect-ratio: 2 / 3;
+  border-radius: var(--radius-tile); --ring-radius: var(--radius-tile);
+  box-shadow: var(--shadow-2);
+  transition: transform var(--duration-fast) var(--ease-pop), box-shadow var(--duration-fast) var(--ease-out);
+}
+.mova-poster__art { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: var(--solid-3); }
+.mova-poster__art > img, .mova-poster__art > svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* glass case: edge, top gloss and a soft vignette */
+.mova-poster__art::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 28%, rgba(255, 255, 255, 0) 45%), linear-gradient(0deg, rgba(0, 0, 0, 0.30) 0%, rgba(0, 0, 0, 0) 30%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.mova-poster__badge { position: absolute; top: var(--space-2); left: var(--space-2); z-index: 3; }
+.mova-poster__progress { position: absolute; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); height: 7px; border-radius: var(--radius-pill); background: rgba(8, 6, 12, 0.7); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); overflow: hidden; z-index: 3; }
+.mova-poster__progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 0 8px var(--focus-glow); }
+.mova-poster__text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-1); transition: opacity var(--duration-fast) var(--ease-out); }
+.mova-poster__title { font-size: 16px; line-height: 21px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mova-poster__meta { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mova-poster__floor { position: absolute; left: -6%; right: -6%; top: 100%; height: 40px; margin-top: -4px; border-radius: 50%; background: radial-gradient(closest-side, var(--focus-glow), transparent); opacity: 0; transition: opacity var(--duration-fast) var(--ease-out); pointer-events: none; }
+.mova-poster.is-selected { z-index: 2; }
+.mova-poster.is-selected .mova-poster__frame { transform: translateY(-10px) scale(1.09); box-shadow: var(--shadow-3), var(--under-glow); }
+.mova-poster.is-selected .mova-poster__floor { opacity: 1; }
+.mova-poster.is-near-left { transform: translateX(-10px); }
+.mova-poster.is-near-right { transform: translateX(10px); }
+.mova-shelf--dim .mova-poster:not(.is-selected) .mova-poster__frame { filter: brightness(0.78) saturate(0.85); }
+.mova-poster.is-selected .mova-poster__art > img { filter: brightness(1.06) saturate(1.08); }
+
+/* caption bubble for the selected tile (title lives here, not under every tile) */
+.mova-caption {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  display: inline-flex; flex-direction: column; align-items: center; gap: 0;
+  padding: 8px 20px 9px; border-radius: var(--radius-pill); white-space: nowrap; z-index: 4;
+  background: linear-gradient(180deg, #ffffff 0%, var(--ice) 100%); color: #1d1828;
+  box-shadow: var(--shadow-3), inset 0 -2px 3px rgba(60, 30, 110, 0.18);
+  font-family: var(--font-display); font-size: 20px; line-height: 24px; font-weight: 800; font-style: italic;
+}
+.mova-caption small { font-family: var(--font-ui); font-size: 13px; line-height: 16px; font-weight: 800; color: #4d4560; }
+.mova-caption::after { content: ""; position: absolute; left: 50%; top: -6px; width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg); background: #ffffff; border-radius: 3px; }
+
+/* ================= Saga stack ================= */
+.mova-saga .mova-poster__frame { box-shadow: none; }
+.mova-saga__sheet {
+  position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(180deg, var(--rose), var(--rose-deep));
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: var(--shadow-2), var(--bevel);
+  transition: transform var(--duration-base) var(--ease-pop);
+}
+.mova-saga__sheet--back { transform: translate(12px, -12px) rotate(5deg); opacity: 0.55; }
+.mova-saga__sheet--mid { transform: translate(6px, -6px) rotate(2.5deg); opacity: 0.85; }
+.mova-saga .mova-poster__art { box-shadow: var(--shadow-2); }
+.mova-saga.is-selected .mova-saga__sheet--back { transform: translate(22px, -16px) rotate(9deg); }
+.mova-saga.is-selected .mova-saga__sheet--mid { transform: translate(11px, -8px) rotate(4.5deg); }
+.mova-saga__count { position: absolute; left: var(--space-2); top: var(--space-2); z-index: 3; }
+
+/* ================= Continue card ================= */
+.mova-continue {
+  position: relative; display: flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-3); border-radius: var(--radius-lg); --ring-radius: var(--radius-lg);
+  cursor: pointer; transition: transform var(--duration-fast) var(--ease-pop), background-color var(--duration-fast) var(--ease-out);
+}
+.mova-continue__thumb { position: relative; width: 168px; flex: none; aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-2); }
+.mova-continue__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mova-continue__thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.3); background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 40%); }
+.mova-continue__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.mova-continue__title { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mova-continue__meta { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--text-muted); }
+.mova-meter { height: 8px; border-radius: var(--radius-pill); background: var(--well); box-shadow: var(--well-inset); overflow: hidden; }
+.mova-meter > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 0 8px var(--focus-glow); }
+.mova-meter--lime > span { background: linear-gradient(180deg, var(--lime), var(--lime-deep)); box-shadow: 0 0 8px rgba(182, 240, 63, 0.45); }
+.mova-feature { position: relative; border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 16 / 8.4; box-shadow: var(--shadow-2); --ring-radius: var(--radius-lg); }
+.mova-feature > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mova-feature::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 6, 12, 0) 30%, rgba(8, 6, 12, 0.85) 100%), linear-gradient(160deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 35%); }
+.mova-feature::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.4); pointer-events: none; }
+.mova-feature__body { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; align-items: flex-end; gap: 16px; }
+.mova-feature__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.mova-feature__title { font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 800; font-style: italic; color: #ffffff; }
+.mova-feature__meta { font-size: 14px; line-height: 18px; font-weight: 800; color: var(--on-video-muted); }
+.mova-poster.is-near-below { transform: translateY(8px); }
+.mova-continue.is-selected { background: rgba(150, 110, 255, 0.10); transform: scale(1.02); }
+
+/* ================= Top bar ================= */
+.mova-topbar { position: relative; z-index: 5; display: flex; align-items: center; gap: var(--space-4); height: var(--topbar-h); padding: 0 var(--space-5) 0 var(--space-6); }
+.mova-logo { display: inline-flex; align-items: center; gap: 10px; }
+.mova-logo :is(svg, .mova-logo__mark) { width: 44px; height: 44px; display: block; }
+.mova-logo__word { display: block; height: 30px; width: auto; }
+.mova-logo span { font-family: var(--font-display); font-size: 32px; line-height: 34px; font-weight: 900; font-style: italic; }
+.mova-pill { display: inline-flex; align-items: center; gap: var(--space-3); height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); }
+.mova-pagedots { display: inline-flex; gap: 10px; align-items: center; }
+.mova-pagedots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(180, 173, 196, 0.45); box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4); }
+.mova-pagedots i.is-on { width: 12px; height: 12px; background: radial-gradient(circle at 35% 30%, #ffffff 0 18%, var(--accent-hi) 30%, var(--accent-deep) 100%); box-shadow: 0 0 10px var(--focus-glow); }
+.mova-clock { font-family: var(--font-ui); font-size: 19px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mova-badge-dot { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: linear-gradient(180deg, var(--orange), var(--orange-deep)); color: var(--on-orange); font-size: 12px; line-height: 16px; font-weight: 900; box-shadow: var(--shadow-1), var(--bevel); }
+.mova-winbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02)), var(--glass);
+  color: var(--text-muted); cursor: pointer; box-shadow: var(--bevel-soft);
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.mova-winbtn .mova-icon { width: 16px; height: 16px; }
+.mova-winbtn:hover, .mova-winbtn.is-hover { color: var(--text); background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04)), var(--glass); }
+.mova-winbtn--close:hover, .mova-winbtn--close.is-hover { background: linear-gradient(180deg, #ffb3ab, #e0504a); color: #2b0503; }
+
+/* legacy title bar kept for non-home screens */
+.mova-titlebar { display: flex; align-items: center; gap: var(--space-4); height: 44px; padding: 0 var(--space-2) 0 var(--space-5); }
+.mova-titlebar__name { font-family: var(--font-display); font-size: 24px; line-height: 28px; font-weight: 800; font-style: italic; }
+.mova-titlebar__drag { flex: 1; align-self: stretch; }
+
+/* ================= Dock (main navigation) ================= */
+.mova-navdock { display: inline-flex; align-items: flex-end; gap: var(--space-3); padding: 10px var(--space-5) 12px; border-radius: var(--radius-lg); }
+.mova-navdock__key { align-self: center; }
+.mova-dockbtn {
+  position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 4px;
+  width: 76px; padding: 4px 0 0; border: 0; background: transparent; cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-pop);
+}
+.mova-dockbtn :is(svg, img) { width: var(--gicon); height: var(--gicon); display: block; transition: transform var(--duration-fast) var(--ease-pop), filter var(--duration-fast) var(--ease-out); filter: saturate(0.75) brightness(0.85) drop-shadow(0 4px 5px rgba(6, 3, 12, 0.45)); }
+.mova-dockbtn::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.mova-dockbtn[aria-current="page"] :is(svg, img) { filter: drop-shadow(0 4px 5px rgba(6, 3, 12, 0.45)); }
+.mova-dockbtn[aria-current="page"]::after { background: var(--accent-hi); box-shadow: 0 0 8px var(--accent); }
+.mova-dockbtn.is-selected :is(svg, img), .mova-dockbtn:focus-visible :is(svg, img) { transform: translateY(-8px) scale(1.18); filter: none drop-shadow(0 8px 10px rgba(150, 110, 255, 0.35)); }
+.mova-dockbtn__label {
+  font-family: var(--font-ui);
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  padding: 4px 12px; border-radius: var(--radius-pill); white-space: nowrap;
+  background: linear-gradient(180deg, #ffffff, var(--ice)); color: #1d1828; font-size: 13px; line-height: 16px; font-weight: 800;
+  box-shadow: var(--shadow-2); opacity: 0; transition: opacity var(--duration-fast) var(--ease-out);
+}
+.mova-dockbtn.is-selected .mova-dockbtn__label, .mova-dockbtn:focus-visible .mova-dockbtn__label { opacity: 1; }
+
+/* ================= Keycaps and hint pills ================= */
+.mova-key {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  min-width: 28px; height: 26px; padding: 0 7px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #faf7ff 0%, #cbc2dc 100%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: #1d1828; font-family: var(--font-ui); font-size: 12px; line-height: 16px; font-weight: 900;
+  box-shadow: 0 2px 0 #6e6584, 0 3px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 #ffffff;
+}
+.mova-key .mova-icon { width: 14px; height: 14px; }
+.mova-hintpill { display: inline-flex; flex-direction: column; gap: 8px; padding: 12px 18px; border-radius: var(--radius-lg); }
+.mova-hint { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-ui); font-size: 16px; line-height: 20px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.mova-hint__keys { display: inline-flex; gap: 4px; min-width: 28px; }
+/* older bar, kept so first-pass markup still renders */
+.mova-hints { display: flex; align-items: center; gap: var(--space-6); height: 56px; padding: 0 var(--space-7); }
+.mova-hints__status { margin-right: auto; display: flex; align-items: center; gap: var(--space-2); font-size: 14px; font-weight: 700; color: var(--text-muted); }
+.mova-hints--video .mova-hint { color: var(--on-video-muted); }
+
+/* ================= Tabs: glossy segmented filter ================= */
+.mova-tabs { display: inline-flex; gap: 4px; padding: 5px; border-radius: var(--radius-pill); background: var(--well); box-shadow: var(--well-inset); border: 1px solid var(--line); }
+.mova-tab {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-2);
+  height: 38px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: transparent;
+  color: var(--text-muted); font-family: var(--font-ui); font-size: 15px; line-height: 20px; font-weight: 700; cursor: pointer; --ring-radius: 19px;
+  transition: color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out);
+}
+.mova-tab .mova-icon { width: 18px; height: 18px; }
+.mova-tab b { font-family: var(--font-ui); font-weight: 900; font-size: 12px; padding: 0 7px; border-radius: 9px; line-height: 18px; background: rgba(180, 173, 196, 0.18); color: var(--text); }
+.mova-tab[aria-selected="true"] { color: var(--on-accent); background: linear-gradient(180deg, var(--accent-top), var(--accent-deep)); box-shadow: var(--shadow-1), var(--bevel); }
+.mova-tab[aria-selected="true"] b { background: rgba(255, 255, 255, 0.22); color: var(--on-accent); }
+
+/* ================= Search field ================= */
+.mova-search { display: flex; align-items: center; gap: var(--space-3); height: 56px; padding: 0 var(--space-5); border-radius: var(--radius-pill); background: var(--well); border: 1px solid var(--line-strong); box-shadow: var(--well-inset); color: var(--text-muted); --ring-radius: 28px; }
+.mova-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-family: var(--font-ui); font-size: 18px; line-height: 24px; font-weight: 700; }
+.mova-search input::placeholder { color: var(--text-muted); font-weight: 600; }
+
+/* ================= Toggle: glossy capsule ================= */
+.mova-toggle { position: relative; display: inline-block; flex: none; width: 60px; height: 34px; border-radius: var(--radius-pill); background: var(--well); border: 1px solid var(--line-strong); box-shadow: var(--well-inset); cursor: pointer; --ring-radius: 17px; transition: background var(--duration-fast) var(--ease-out); }
+.mova-toggle::before { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffffff 0 30%, #e6e0f0 60%, #a99fbe 100%); box-shadow: var(--shadow-knob), inset 0 -1px 2px rgba(0, 0, 0, 0.2); transition: transform var(--duration-fast) var(--ease-pop); }
+.mova-toggle[aria-checked="true"] { background: linear-gradient(180deg, var(--accent-hi), var(--accent-deep)); border-color: transparent; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 0 12px var(--focus-glow); }
+.mova-toggle[aria-checked="true"]::before { transform: translateX(26px); }
+
+/* ================= Setting row ================= */
+.mova-row { display: flex; align-items: center; gap: var(--space-4); min-height: 72px; padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); background: linear-gradient(180deg, var(--solid-2), var(--solid)); border: 1px solid var(--line); box-shadow: var(--bevel-soft); --ring-radius: var(--radius-md); transition: transform var(--duration-fast) var(--ease-pop); }
+.mova-row.is-selected { transform: scale(1.015); }
+.mova-row__text { flex: 1; display: flex; flex-direction: column; }
+.mova-row__title { font-size: 16px; line-height: 22px; font-weight: 800; }
+.mova-row__desc { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-muted); }
+
+/* ================= Seek bar and volume ================= */
+.mova-seek { position: relative; height: 26px; display: flex; align-items: center; cursor: pointer; --ring-radius: 13px; }
+.mova-seek__track { position: relative; width: 100%; height: 8px; border-radius: var(--radius-pill); background: var(--track-on-video); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); transition: height var(--duration-fast) var(--ease-out); }
+.mova-seek__buffer, .mova-seek__fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
+.mova-seek__buffer { background: var(--buffer-on-video); }
+.mova-seek__fill { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 0 12px var(--focus-glow); }
+.mova-seek__tick { position: absolute; top: -2px; width: 3px; height: 12px; border-radius: 2px; background: rgba(255, 255, 255, 0.6); transform: translateX(-1px); }
+.mova-seek__thumb { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffffff 0 30%, #e6e0f0 60%, #a99fbe 100%); box-shadow: var(--shadow-knob), 0 0 0 4px rgba(150, 110, 255, 0.35); transform: scale(0.7); transition: transform var(--duration-fast) var(--ease-pop); }
+.mova-seek:hover .mova-seek__thumb, .mova-seek.is-active .mova-seek__thumb { transform: scale(1); }
+.mova-seek:hover .mova-seek__track, .mova-seek.is-active .mova-seek__track { height: 11px; }
+.mova-seek__bubble { position: absolute; bottom: 32px; transform: translateX(-50%); padding: 4px 12px; border-radius: var(--radius-pill); background: linear-gradient(180deg, #ffffff, var(--ice)); color: #1d1828; box-shadow: var(--shadow-3); font-size: 15px; line-height: 20px; font-weight: 900; white-space: nowrap; }
+.mova-volume { display: inline-flex; align-items: center; gap: var(--space-3); }
+.mova-volume__track { position: relative; width: 120px; height: 7px; border-radius: var(--radius-pill); background: var(--track-on-video); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); }
+.mova-volume__fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(180deg, #ffffff, var(--ice)); }
+.mova-volume__thumb { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffffff 0 30%, #e6e0f0 60%, #a99fbe 100%); box-shadow: var(--shadow-knob); }
+
+/* ================= Player ================= */
+.mova-player { position: relative; overflow: hidden; background: #000; color: var(--on-video); font-family: var(--font-ui); }
+.mova-player__top, .mova-player__bottom { position: absolute; left: 0; right: 0; transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
+.mova-player__top { top: 0; padding: var(--space-5) var(--space-7) var(--space-8); background: linear-gradient(to bottom, var(--scrim), transparent); display: flex; align-items: center; gap: var(--space-4); }
+.mova-player__bottom { bottom: 0; padding: var(--space-8) var(--space-7) var(--space-4); background: linear-gradient(to top, var(--scrim), transparent); display: flex; flex-direction: column; gap: var(--space-3); }
+.mova-player.is-idle .mova-player__top { opacity: 0; transform: translateY(-12px); }
+.mova-player.is-idle .mova-player__bottom { opacity: 0; transform: translateY(12px); }
+.mova-player.is-idle { cursor: none; }
+.mova-player__title { font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 800; font-style: italic; }
+.mova-player__sub { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--on-video-muted); }
+.mova-dock { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-5); border-radius: var(--radius-xl); background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 35%), var(--overlay); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-3), var(--bevel-soft); }
+.mova-dock__group { display: flex; align-items: center; gap: var(--space-2); }
+.mova-dock__spacer { flex: 1; }
+.mova-time { font-variant-numeric: tabular-nums; font-size: 16px; line-height: 20px; font-weight: 800; color: var(--on-video); white-space: nowrap; }
+.mova-time--muted { color: var(--on-video-muted); }
+.mova-dock .mova-btn:not(.mova-btn--primary) { --g1: rgba(255, 255, 255, 0.10); --g2: rgba(255, 255, 255, 0.02); color: var(--on-video); box-shadow: var(--bevel-soft); }
+.mova-dock .mova-btn.is-on { --g1: rgba(150, 110, 255, 0.45); --g2: rgba(85, 48, 204, 0.35); }
+
+/* ================= Menu ================= */
+.mova-menu { display: flex; flex-direction: column; gap: 2px; width: 340px; padding: var(--space-2); border-radius: var(--radius-lg); color: var(--on-video);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 30%), var(--overlay); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-3), var(--bevel-soft); }
+.mova-menu--surface { color: var(--text); background: linear-gradient(180deg, var(--glass-shine) 0%, rgba(255, 255, 255, 0) 30%), var(--glass-strong); }
+.mova-menu__header { padding: var(--space-2) var(--space-3) var(--space-1); font-size: 13px; line-height: 16px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--on-video-muted); }
+.mova-menu--surface .mova-menu__header { color: var(--text-muted); }
+.mova-menu__item { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: inherit; text-align: left; cursor: pointer; --ring-radius: var(--radius-md); transition: background var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-pop); }
+.mova-menu__item.is-selected { background: rgba(150, 110, 255, 0.14); transform: scale(1.02); }
+.mova-menu__check { width: 22px; height: 22px; flex: none; color: var(--accent-hi); }
+.mova-menu__label { flex: 1; display: flex; flex-direction: column; }
+.mova-menu__name { font-size: 16px; line-height: 20px; font-weight: 800; }
+.mova-menu__detail { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--on-video-muted); }
+.mova-menu--surface .mova-menu__detail { color: var(--text-muted); }
+.mova-menu__item[aria-checked="true"] .mova-menu__name { color: var(--accent-hi); }
+.mova-menu__sep { height: 1px; margin: var(--space-1) var(--space-3); background: rgba(255, 255, 255, 0.10); }
+
+/* ================= Dialog ================= */
+.mova-scrim { position: absolute; inset: 0; background: var(--scrim); display: grid; place-items: center; }
+.mova-dialog { width: 600px; max-width: calc(100% - 64px); padding: var(--space-6); border-radius: var(--radius-xl); display: flex; flex-direction: column; gap: var(--space-4);
+  background: linear-gradient(180deg, var(--glass-shine) 0%, rgba(255, 255, 255, 0) 30%), var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-3), var(--bevel-soft); }
+.mova-dialog__title { margin: 0; font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 800; font-style: italic; }
+.mova-dialog__body { margin: 0; color: var(--text-muted); font-size: 17px; line-height: 26px; font-weight: 500; }
+.mova-dialog__actions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-2); }
+
+/* ================= Screen transitions (used by the app router) ================= */
+.mova-enter-forward { animation: mova-in-right var(--duration-screen) var(--ease-out) both; }
+.mova-enter-back { animation: mova-in-left var(--duration-screen) var(--ease-out) both; }
+.mova-enter-deep { animation: mova-in-deep var(--duration-screen) var(--ease-out) both; }
+@keyframes mova-in-right { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes mova-in-left { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+@keyframes mova-in-deep { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* ================= Motion settings =================
+   <html data-motion="system|on|off">. Ambient motion and sweeps stop; state changes become instant. */
+[data-motion="off"] .mova-root *, [data-motion="off"] .mova-root *::before, [data-motion="off"] .mova-root *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) .mova-root *, :root:not([data-motion="on"]) .mova-root *::before, :root:not([data-motion="on"]) .mova-root *::after { animation: none !important; transition-duration: 0s !important; }
+}
+
+/* ================= Icon palette =================
+   128 px PNGs with transparent backgrounds; size them with width and height. No baked shadow. */
+.mova-gicon { display: block; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(6, 3, 12, 0.45)); -webkit-user-drag: none; user-select: none; }

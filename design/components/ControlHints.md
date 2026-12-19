@@ -1,0 +1,7 @@
+# ControlHints
+
+Two glass pills in the bottom corners name the keys that work right now, two lines each, with light keycaps that look like real keys.
+
+- Left pill: going back and secondary info (Esc Back, I Details). Right pill: acting on the selection (Enter Play or Select, M Menu).
+- They change with the screen and the selection: Enter says what it will do ("Play", "Open saga", "Use match").
+- Over video they fade with the player controls. A setting can hide them; the keys keep working.

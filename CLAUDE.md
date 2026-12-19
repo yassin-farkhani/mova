@@ -1,0 +1,144 @@
+# Mova
+
+Mova is a personal movie and show library for Windows. It reads the owner's own video files from one folder, identifies them on TMDB, groups movies into sagas and episodes into seasons, and plays them inside its own window with libmpv. The look is a console-style home screen: dark lilac Frutiger Aero, glossy Wii-like buttons, Switch-like navigation. It is a personal project in a public repo, so code, commits and docs should read well to someone browsing the portfolio.
+
+Owner: Yassin Farkhani (github.com/yassin-farkhani). Final-year Computer Engineering student, security-minded.
+
+**This project is urgent.** Work in clear phases, but keep moving: inside a phase, finish a step, check it, commit it and go straight to the next one. Stop only at the checkpoints in the phase prompts, when something is unclear, or before anything that needs the owner's OK (installs, new dependencies).
+
+## Environment
+
+- Windows 11, **PowerShell 5.1**. Do not chain commands with `&&` or `||` (not supported in 5.1). Use separate commands, or `;` plus `if ($?) { ... }`. Environment variables are `$env:NAME`.
+- Laptop: GIGABYTE G5 KF5, i5-13500H, 32 GB RAM, Intel Iris Xe (drives the internal panel) + RTX 4060 Laptop. Screen 1920 × 1080 at 100 % scaling. Mouse and keyboard, no gamepad.
+- Installed: VS Code, Git, Python. Needed (check, and install only with an OK): Node.js LTS + npm, Rust stable with the MSVC toolchain (rustup), Microsoft C++ Build Tools, WebView2 (built into Windows 11).
+- Repo: `C:\dev\projects\mova`. Test videos go in `samples/` (git-ignored). Never commit video files.
+- Before a long or system-wide install, say what and why, and wait for an OK.
+
+## Stack
+
+Versions were current on 19 December 2026. Install the latest release within the same major version, and check the docs if an API differs from what you expect.
+
+| Area | Choice |
+| --- | --- |
+| Shell | Tauri 2 (2.13) |
+| Frontend | SvelteKit 3 + Svelte 5 + TypeScript, `@sveltejs/adapter-static` in SPA mode, Vite. Same setup as Onda (`#lib/*` import alias, config in `vite.config.js`) |
+| Styling | Plain CSS on the design tokens in `design/`. No CSS or component framework |
+| Font | Exo 2 via `@fontsource-variable/exo-2` (upright and italic, OFL). Never load fonts from the web |
+| Playback | `tauri-plugin-libmpv` **pinned `=0.3.2`** + `tauri-plugin-libmpv-api` 0.3.2. DLLs `libmpv-2.dll` (LGPL build, not v3) and `libmpv-wrapper.dll` in `src-tauri/lib/`, fetched with `npx tauri-plugin-libmpv-api setup-lib`, bundled as resources, git-ignored |
+| Database | SQLite via `rusqlite` 0.44 (`bundled`), WAL, FTS5 for search, migrations with `PRAGMA user_version` |
+| TMDB | `reqwest` 0.13 with rustls, JSON via `serde` |
+| Secrets | `keyring` 4 with the Windows Credential Manager store (check the v4 docs: stores are chosen explicitly) |
+| Folder watching | `notify` 9 + `notify-debouncer-full` |
+| Images | `image` 0.25, to resize and cache posters, backdrops and stills |
+| Errors | `thiserror` 2 |
+| Tauri plugins | `dialog` (folder picker), `single-instance`, `window-state`, `libmpv` |
+
+Ask before adding any dependency that is not listed here.
+
+## Architecture
+
+- **Rust owns state and I/O**: database, scanning, watching, TMDB, image cache, playback state and progress. The frontend renders state and sends commands.
+- **IPC**: thin `#[tauri::command]` functions returning typed serde DTOs. One `thiserror` error enum serialised to a message. Mirror every DTO in `src/lib/api/` and only call `invoke()` from there.
+- **Events** Rust → UI: `library://scan-progress`, `library://changed`, `review://changed`, `player://state`.
+- **Playback** runs through libmpv inside the main window: the window is transparent, mpv draws below the WebView, and the page turns its own background transparent while a video plays. Nothing may use `backdrop-filter` over the video (the WebView cannot see it): player UI uses solid or gradient fills, as in the player mockups. Rust saves progress every 5 s, on pause and on stop.
+- **Video files and folders are read-only.** Never write, rename, move or delete anything under the Mova folder, except creating `Movies` and `Shows` when they are missing.
+- **Edits stay in Mova**: every user edit (name, year, overview, match, images, season or episode number, saga order, "not part of the show") is an override row in the database, applied on top of what the folders and TMDB say. Resetting a field deletes its override.
+- **Identity**: every item is keyed by its path relative to the Mova folder (folder for movies-in-folders, sagas, shows and seasons; file for movies and episodes), plus size and mtime for files. Overrides use the same key so they survive rescans.
+- **Data locations**: database, settings and image cache under Tauri's app data, config and cache dirs, never next to the videos. Images load through the asset protocol, scoped to the cache dir.
+- **CSP**: a strict `security.csp` (no `csp: null`): self, Tauri IPC, the asset protocol for the image cache. TMDB is only called from Rust.
+
+### Folder rules
+
+The owner picks one **Mova folder** on first run. Mova creates `Movies` and `Shows` inside it if they are missing. Video files are `.mkv` and `.mp4`. Files or folders named sample, trailer or extras are skipped. Subtitles (`.srt`, `.ass`) next to a video belong to it.
+
+- `Movies\` is read **one level** deep.
+  - A video file directly in `Movies` is one movie.
+  - A folder with one video is one movie. A folder with two or more videos is a **saga**, ordered by year (the order can be edited).
+  - Anything below that level is ignored.
+- `Shows\` is read **two levels** deep: show, then season.
+  - Each folder in `Shows` is one show.
+  - Folders inside a show are seasons. The season number comes from the folder name (`Season 1`, `S02`, `Temporada 3`, `Series 4`, a bare number). If none can be read, the folder goes to review.
+  - Videos directly inside a show folder with no season folders form a single season (a miniseries). Loose videos next to season folders are marked "not in a season" and go to review.
+  - Episode numbers come from the file name (`S01E02`, `1x02`, `E02`, `Episode 2`, a leading number). Files without one are ordered by name and go to review.
+  - Anything below the season level is ignored.
+
+### TMDB
+
+- Free for non-commercial use with attribution. Show "This product uses the TMDB API but is not endorsed or certified by TMDB." in Settings → About and in the README. Check the current terms before release.
+- Movies by folder or file name plus year; shows by folder name plus year; then the season details endpoint gives episode titles, overviews and stills. Language `en-US`.
+- One confident match is applied automatically. Close calls and misses go to the review queue (the Review matches screen); the owner can pick a candidate, search again, or keep the folder name ("Not on TMDB").
+- Posters (w500), backdrops (w1280) and stills (w300) are downloaded once, resized and cached for offline use.
+- The API key never goes in the repo, the database, the logs or the settings file: it lives in Windows Credential Manager via `keyring`, entered on first run or in Settings.
+
+## Design
+
+Everything visual comes from `design/`. Read `design/README.md` and `design/components/*.md` before touching UI, and open the mockups.
+
+- `design/tokens.json` is the source of truth; `design/tokens.css` is generated from it; `design/components.css` holds the component classes (prefix `mova-`); `design/screens.css` holds the screen-level classes used by the mockups (`mv-`, `pl-`, `mp-`, `sg-`, `rv-`, `st-`, `se-`). Copy the three CSS files into `src/lib/styles/` and port the screen classes into the Svelte components that use them. Drop the `@font-face` rules from `tokens.css` and import `@fontsource-variable/exo-2` (upright and italic) instead.
+- `design/mockups/*.html` are the screens as plain HTML (open them in a browser, 1920 × 1080); `design/screens/*.png` are the same screens as pictures. Match them.
+- Icons: `design/brand/icons/*.png` (128 px, transparent, no baked shadow; `.mova-gicon` adds the shadow) at 32 px and above. Line icons (inline SVG, 24 px grid, 2 px round strokes, `currentColor`, see `design/components/Icon.md`) only for small UI under 32 px: window buttons, chevrons, chips, keycaps.
+- Logo: `design/brand/logo/`. The app icon is generated from `mova-mark.png` with `npx tauri icon`. The wordmark is an image, never typed text.
+- **Stage**: every screen is laid out on a 1920 × 1080 stage, scaled uniformly to fit the window (CSS `zoom` on the stage), centered, with the ambient background filling the rest. The window starts maximized; minimum 1280 × 720. Custom title bar as in Onda (`decorations: false`, window buttons in the top-right pill).
+- `<html data-theme="dark">` is the only theme for now (light comes later). Ambient motion follows `data-motion="system|on|off"`.
+- Accessibility: 4.5:1 text contrast, visible focus (the violet selection frame is the focus ring), native `<button>`/`<input>`, `aria-label` on icon-only buttons. Everything works with the mouse too: hover selects, click activates, the wheel scrolls shelves.
+- UI copy in English, sentence case.
+
+### Keys
+
+| Where | Keys |
+| --- | --- |
+| Everywhere | Ctrl+Tab / Ctrl+Shift+Tab next and previous section (Movies, Shows, Continue, Search, Settings) · arrows move · Enter open or play · Esc back · Ctrl+K search |
+| Shelves | F next shelf filter or season · I details · M menu · C continue watching · R review matches |
+| Pages | E edit |
+| Player | Space play or pause · ← → 10 s · ↑ ↓ volume · M mute · F fullscreen · A audio · S subtitles · N next episode · Esc leave |
+
+## Player defaults
+
+Audio and subtitles in English (`alang=eng,en`, `slang=eng,en`, subtitles on). `hwdec=auto-safe` (d3d11va on the Iris Xe; the Windows graphics preference for Mova should be "Power saving"). `keep-open=yes`. External subtitles next to the file are loaded (`sub-auto=fuzzy`). A movie or episode counts as watched past 92 % or with less than 3 minutes left. At the end of an episode, "Up next" counts down 10 s and plays the next one.
+
+## Conventions
+
+- Code, comments, docs, commit messages and UI text in English.
+- Comments only where the reason is not obvious from the code.
+- Commits are small and imperative: `Add movie scanner`, `Fix season number parsing`. One logical change per commit.
+- Rust: `cargo fmt`; `cargo clippy -- -D warnings` clean. No `unwrap()` or `expect()` on fallible paths outside tests.
+- TypeScript strict; `npm run check` clean.
+- Tests for pure logic: name parsing (seasons, episodes, years), folder rules, override merging, progress rules, DB queries. Fixtures are generated in the test (empty or tiny files with the right names), never real videos.
+- A step is done when it builds, checks and tests are clean, it works in `npm run tauri dev`, and it is committed.
+
+## Authorship
+
+Yassin is the only author and contributor of this repo. Every commit must show him, and only him, on GitHub.
+
+- Commit with the git identity already configured (`git config user.name` / `user.email`). Never pass `--author`, never change the git config, never use `-c user.*`.
+- No AI attribution in commits, tags or PRs: no `Co-Authored-By: Claude …` trailer, no "Generated with Claude Code" line. `.claude/settings.json` turns attribution off (`"attribution": {"commit": "", "pr": ""}`), and the `commit-msg` hook in `.githooks/` strips those lines as a safety net. Keep both, and never commit with `--no-verify`.
+- Before the first commit, check that `git config core.hooksPath` is `.githooks` and that `user.name` and `user.email` are set. If they are not, stop and ask.
+
+AI assistance is mentioned in the README instead.
+
+## README
+
+Mention AI assistance in exactly two places, and nowhere else in the README:
+
+1. The badge under the logo: `https://img.shields.io/badge/built%20with-AI%20assistance-8a5cf6?labelColor=141219`.
+2. The "AI assistance" section, kept to this text:
+
+> The visual design, icons and logo were made with AI tools, and the code is written with Claude Code. Design direction, decisions and the review of every change are by Yassin Farkhani.
+
+## Hard rules
+
+- Mova only plays files the owner already has. Never add anything that downloads, rips or streams video from any service.
+- No paid services, no special hardware.
+- No telemetry and no network calls the owner did not ask for. The only network traffic is TMDB (metadata and images).
+- Secrets never go in the repo, the database, logs or the settings file.
+- libmpv is LGPL: ship its license text and a link to the source of the exact build with every release.
+- Before stating a current fact about a tool, API or service (version, limit, price, terms), check its official docs.
+
+## Phases
+
+1. **Base and player proof** (`docs/phase-1-prompt.md`): scaffold, design foundation, libmpv in the window, with a go/no-go checkpoint.
+2. **Library engine** (`docs/phase-2-prompt.md`): database, Mova folder, scanner, TMDB, image cache, review queue, watcher.
+3. **Screens** (`docs/phase-3-prompt.md`): every screen on real data, search, continue, edits.
+4. **Player and release** (`docs/phase-4-prompt.md`): the full player, settings, polish, installer and v1.0.0 on GitHub Releases.
+
+Later, not now: light theme, Windows media controls, an intro-skip marker.
