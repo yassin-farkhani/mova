@@ -17,33 +17,40 @@ The setup script always takes the latest release and does not verify the checksu
 
 - mpv options: `src/lib/player/options.ts` (`vo=gpu-next`, `hwdec=auto-safe`, `keep-open=yes`, `alang`/`slang=eng,en`, `sub-auto=fuzzy`, mpv's own input and OSD off).
 - Samples in `samples/` (git-ignored):
-  - A: 4K HEVC 10-bit MKV, several audio and subtitle tracks
-  - B: 1080p H.264 MP4
-  - C: MKV with a `.srt` next to it
+  - A: `4K HEVC 59.940 Broadcast Capture Sample.mkv`: HEVC Main 10 (`p010`), 3840 × 2160, 59.94 fps, 60 s, one audio track (Korean AAC stereo), no subtitles
+  - B: `Avatar (2009).mp4`: H.264, 1916 × 1078, 23.976 fps, 2 h 58 min, one audio track (AAC 5.1)
+  - C: `Avatar (2009).srt` next to B (the planned MKV with a `.srt` was not available; the external-subtitle path is the same)
+  - No sample has several audio or embedded subtitle tracks yet.
+
+Most checks were driven over the DevTools port and read back from mpv's own properties (`get_property`); the ones that need eyes are marked.
 
 ## Checks
 
-Status: **Pass**, **Fail**, **Partial** (verified in part, the rest pending), **Pending**.
+Status: **Pass**, **Fail**, **Partial** (verified in part), **Pending** (needs the owner at the screen).
 
 | # | Check | Status | Notes |
 | --- | --- | --- | --- |
-| 1 | The window opens without a white flash | Pending | Window is created hidden and shown by the page after its second animation frame; html background is `--abyss`. Needs eyes. |
-| 2 | Both formats play inside the window, under the controls | Partial | mpv embeds in the main window and plays (lavfi `testsrc2` 1920 × 1080, 24 fps). Samples A and B pending. |
-| 3 | Hardware decoding on (`hwdec-current`), CPU use on the 4K file | Pending | Shown live in the player's meta line. Test pattern is not decoded, so it reports `no`. |
-| 4 | Controls draw above the video and stay readable | Pending | |
-| 5 | Seeking accurate; time updates about 4 times a second | Partial | `time-pos` arrives once per frame (24/s on the pattern); the page shows it every 250 ms (4/s). Seeks use `absolute+exact`. Accuracy pending with a real file (the pattern is not seekable). |
-| 6 | Audio and subtitle tracks listed from `track-list`, switch live; external `.srt` shown | Pending | |
-| 7 | Fullscreen on and off (F, double-click) keeps the video sized right; also resize and maximize | Partial | F turns fullscreen on, Esc turns it off (driven over DevTools). Video sizing needs eyes. |
-| 8 | Keys: Space, ← →, ↑ ↓, M, F, A, S, Esc | Partial | ↑ ↓ and M change mpv's `volume` and `mute`; F and Esc as above; Esc leaves the player. Space, ← →, A, S pending with a real file. |
-| 9 | Frameless transparent window drags, resizes, keeps shadow and rounded corners | Pending | |
-| 10 | Controls and cursor hide after 3 s without input, come back on movement | Pending | |
-| 11 | Stop and open another file; closing the window releases mpv without a crash | Partial | Stop returns to the test page and its background comes back. The plugin destroys mpv on `CloseRequested` before closing. Reopen and close pending. |
-| 12 | Start at a saved position (`start=`); position read back on stop | Partial | `start=30` honoured (0:33 three seconds in); stop read back the position (`time-pos`). Pending with a real file. |
-| 13 | Strict CSP does not block the plugin | Partial | Dev: init, commands, property events and dialogs work under the CSP. Release build pending (check 14). |
-| 14 | `npm run tauri build` installer plays a file with the bundled DLLs | Partial | Builds clean: `Mova_0.1.0_x64-setup.exe` (NSIS, 37.8 MiB) and `Mova_0.1.0_x64_en-US.msi` (48.8 MiB), with `lib/libmpv-2.dll` and `lib/libmpv-wrapper.dll` as resources. Install and play pending. |
+| 1 | The window opens without a white flash | Pending | Window is created hidden and shown by the page after its second animation frame, over an `--abyss` background. Needs eyes. |
+| 2 | Both formats play inside the window, under the controls | Pass | A and B play inside the main window (mpv `wid` embedding, `vo=gpu-next`), the page transparent above them. |
+| 3 | Hardware decoding on (`hwdec-current`), CPU use on the 4K file | Pass | A: `d3d11va`, `p010` (10-bit), 0 dropped and 0 delayed frames. B: `d3d11va`, `nv12`. CPU while playing A, 10 s sample: 2.4 % of the whole CPU (16 threads): `mova.exe` incl. mpv 1.7 % (27 % of one core), WebView2 0.7 %. |
+| 4 | Controls draw above the video and stay readable | Pending | Controls are in the page above mpv (DOM verified). Readability needs eyes. |
+| 5 | Seeking accurate; time updates about 4 times a second | Pass | Seek bar at 50 % of A (60.07 s) → `time-pos` 30.05; → +10 s 40.06; ← −10 s 30.06 (paused). `time-pos` events arrive once per frame (60/s on A, 24/s on B); the page shows the time every 250 ms (4/s). |
+| 6 | Audio and subtitle tracks listed from `track-list`, switch live; external `.srt` shown | Partial | B: audio "Track 1 · AAC · 5.1 · Default"; subtitles "Off" and "External · SRT · Avatar (2009).srt", loaded by `sub-auto=fuzzy`, selected by default and rendering (`sub-text` read back). Off ↔ SRT switch live with ↑ ↓ Enter. Switching between several audio or embedded subtitle tracks is untested: no sample has them. |
+| 7 | Fullscreen on and off (F, double-click) keeps the video sized right; also resize and maximize | Partial | F, Esc and double-click on the video toggle fullscreen (double-click on controls does not). Video sizing after each needs eyes. |
+| 8 | Keys: Space, ← →, ↑ ↓, M, F, A, S, Esc | Pass | Space pauses and holds the position; ← → ±10 s (Shift ±60 s); ↑ ↓ ±5 volume; M mutes; F fullscreen; A and S open the menus, ↑ ↓ Enter pick, Esc closes the menu, then leaves fullscreen, then leaves the player. |
+| 9 | Frameless transparent window drags, resizes, keeps shadow and rounded corners | Pending | Needs the mouse and eyes. |
+| 10 | Controls and cursor hide after 3 s without input, come back on movement | Pass | After 3 s of playback with no input: `is-hidden`, controls opacity 0, `cursor: none`; a pointer move restores them at once. They stay while paused or a menu is open. |
+| 11 | Stop and open another file; closing the window releases mpv without a crash | Pass | Esc stops (`idle-active` true, page background back), opening A afterwards in the same page plays on `d3d11va`. Closing the window while playing: the plugin destroys mpv first, the app exits with code 0 (dev) and cleanly (release), no Application Error event. |
+| 12 | Start at a saved position (`start=`); position read back on stop | Pass | B opened with `start=600` plays from 10:00; A reopened with `start=20`. Stop reads `time-pos` back ("Stopped at 10:35 (635.13 s)"). |
+| 13 | Strict CSP does not block the plugin | Pass | Dev and the installed release build: mpv init, commands, property events and the bundled Exo 2 fonts (upright and italic) all work under the CSP. |
+| 14 | `npm run tauri build` installer plays a file with the bundled DLLs | Pass | `Mova_0.1.0_x64-setup.exe` (NSIS) installed per-user with `/S` to `%LOCALAPPDATA%\Mova` (`mova.exe`, `lib\libmpv-2.dll`, `lib\libmpv-wrapper.dll`); the installed app played A at `start=10` on `d3d11va`. The MSI builds too. |
 
 ## Findings
 
+- **`getProperty(name, "node")` crashes the app** (access violation in `libmpv-wrapper` 0.1.1) when reading `track-list` once. Observing node properties works. Mova never reads a node property directly; reading a single field as a string (`track-list/2/title`) is fine.
+- **Track ids must be sent as strings.** The wrapper passes JS numbers to mpv as doubles, and mpv refuses them for `aid` and `sid` ("error accessing property").
+- **A page reload leaves the old mpv instance alive** and the plugin skips `init`, so its current state is never re-sent. The player destroys any old instance before `init`.
+- mpv titles an external subtitle with its extension ("srt"); the menu names external tracks by language, or "External".
 - `tauri-plugin-libmpv-api` 0.3.2 depends on `@tauri-apps/api` 2.8.0 exactly, so npm installs a second, nested copy. It only uses `invoke` and events, which work with the app's 2.13.
 - `npm run tauri add libmpv` does not apply: `tauri add` only knows official plugins. The crate and the npm package were added directly.
-- mpv starts at volume 75 rather than mpv's usual 100; Mova will set its own saved volume in phase 4.
+- The MSI's manufacturer reads "github" (from the identifier); set `bundle.publisher` before release.
