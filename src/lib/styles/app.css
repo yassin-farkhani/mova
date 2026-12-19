@@ -1,0 +1,55 @@
+/* App shell: the window, the scaled stage, the drag areas. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--abyss);
+  user-select: none;
+}
+
+/* While a video plays, mpv draws below the page: everything above it turns transparent. */
+html.is-playing,
+html.is-playing body,
+html.is-playing .app {
+  background: transparent;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.app__frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Every screen is laid out at 1920 × 1080 and scaled uniformly (zoom) to fit. */
+.stage {
+  position: relative;
+  flex: none;
+  width: 1920px;
+  height: 1080px;
+  pointer-events: auto;
+}
+
+.drag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.screen-title {
+  position: absolute;
+  left: 96px;
+  top: 160px;
+  margin: 0;
+  color: var(--text);
+}

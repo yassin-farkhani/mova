@@ -1,0 +1,173 @@
+/* Mova — generated from tokens.json. App copy: no @font-face (Exo 2 comes from @fontsource-variable/exo-2, family "Exo 2 Variable"). */
+
+:root, [data-theme="dark"] {
+  --abyss: #141219;
+  --night: #1c1924;
+  --dusk: #2a2635;
+  --dusk-hi: #3a3546;
+  --caustic: rgba(176, 140, 255, 0.14);
+  --bubble: rgba(225, 210, 255, 0.22);
+  --dot: rgba(210, 195, 240, 0.09);
+  --solid: #22202a;
+  --solid-2: #2a2733;
+  --solid-3: #343040;
+  --graphite: #2f2b37;
+  --well: #16141b;
+  --glass: rgba(38, 34, 48, 0.58);
+  --glass-strong: rgba(24, 22, 30, 0.86);
+  --glass-edge: rgba(220, 205, 255, 0.20);
+  --glass-shine: rgba(255, 255, 255, 0.12);
+  --line: rgba(220, 205, 255, 0.12);
+  --line-strong: #8a82a0;
+  --text: #f3f0f8;
+  --text-muted: #b4adc4;
+  --text-faint: #7d7690;
+  --accent: #8a5cf6;
+  --accent-hi: #b99bff;
+  --accent-top: #9e74ff;
+  --accent-deep: #5530cc;
+  --on-accent: #ffffff;
+  --ice: #ece4ff;
+  --aqua: #5fe1e8;
+  --seafoam: #6fe3c1;
+  --silver: #c3d3dc;
+  --focus: #d6c3ff;
+  --focus-glow: rgba(150, 110, 255, 0.50);
+  --rose: #ff9fcf;
+  --rose-deep: #e0609f;
+  --lime: #b6f03f;
+  --lime-deep: #5fa514;
+  --on-lime: #13260a;
+  --orange: #ffb46b;
+  --orange-deep: #e0702b;
+  --on-orange: #2b1503;
+  --on-rose: #2b0716;
+  --success: #6fe3a1;
+  --danger: #ff8a80;
+  --pearl: #ffffff;
+  --overlay: rgba(22, 18, 30, 0.80);
+  --scrim: rgba(8, 6, 12, 0.80);
+  --on-video: #f7f4fb;
+  --on-video-muted: #c4bdd2;
+  --track-on-video: rgba(255, 255, 255, 0.20);
+  --buffer-on-video: rgba(255, 255, 255, 0.36);
+  --shadow-1: 0 1px 1px rgba(0, 0, 0, 0.30), 0 2px 6px rgba(6, 4, 12, 0.45);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(8, 4, 16, 0.50);
+  --shadow-3: 0 6px 14px rgba(0, 0, 0, 0.40), 0 28px 60px rgba(8, 4, 16, 0.65);
+  --bevel: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -2px 4px rgba(0, 0, 0, 0.35);
+  --bevel-soft: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.40);
+  --well-inset: inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --glow: 0 0 0 2px rgba(214, 195, 255, 0.95), 0 0 28px 6px rgba(150, 110, 255, 0.45);
+  --under-glow: 0 34px 60px -12px rgba(150, 110, 255, 0.65);
+  --shadow-knob: 0 1px 1px rgba(0, 0, 0, 0.35), 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] {
+  --abyss: #d9d2e6;
+  --night: #ece7f4;
+  --dusk: #ddd4ec;
+  --dusk-hi: #cbbfe0;
+  --caustic: rgba(120, 80, 220, 0.12);
+  --bubble: rgba(255, 255, 255, 0.70);
+  --dot: rgba(70, 50, 110, 0.12);
+  --solid: #ffffff;
+  --solid-2: #f2f8fb;
+  --solid-3: #e3eff4;
+  --graphite: #e8edf1;
+  --well: #dbe8ee;
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass-edge: rgba(90, 60, 160, 0.20);
+  --glass-shine: rgba(255, 255, 255, 0.85);
+  --line: rgba(60, 40, 100, 0.14);
+  --line-strong: #6e6584;
+  --text: #1d1828;
+  --text-muted: #4d4560;
+  --text-faint: #8e86a0;
+  --accent: #6d3fe0;
+  --accent-hi: #9d7bf5;
+  --accent-top: #8455f0;
+  --accent-deep: #4a25b0;
+  --on-accent: #ffffff;
+  --ice: #4a3a78;
+  --aqua: #0a8fa0;
+  --seafoam: #137a5f;
+  --silver: #6c8590;
+  --focus: #6d3fe0;
+  --focus-glow: rgba(109, 63, 224, 0.30);
+  --rose: #c2387c;
+  --rose-deep: #9a2462;
+  --lime: #76b81c;
+  --lime-deep: #4c8a0c;
+  --on-lime: #13260a;
+  --orange: #e0702b;
+  --orange-deep: #b8561a;
+  --on-orange: #2b1503;
+  --on-rose: #ffffff;
+  --success: #137a4a;
+  --danger: #b3261e;
+  --pearl: #ffffff;
+  --overlay: rgba(22, 18, 30, 0.80);
+  --scrim: rgba(8, 6, 12, 0.80);
+  --on-video: #f7f4fb;
+  --on-video-muted: #c4bdd2;
+  --track-on-video: rgba(255, 255, 255, 0.20);
+  --buffer-on-video: rgba(255, 255, 255, 0.36);
+  --shadow-1: 0 1px 1px rgba(10, 60, 80, 0.10), 0 2px 6px rgba(10, 60, 80, 0.14);
+  --shadow-2: 0 2px 6px rgba(10, 60, 80, 0.10), 0 12px 28px rgba(10, 60, 80, 0.16);
+  --shadow-3: 0 6px 14px rgba(10, 60, 80, 0.12), 0 28px 60px rgba(10, 60, 80, 0.22);
+  --bevel: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -2px 4px rgba(10, 60, 80, 0.12);
+  --bevel-soft: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(10, 60, 80, 0.10);
+  --well-inset: inset 0 2px 6px rgba(10, 60, 80, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.80);
+  --glow: 0 0 0 2px rgba(109, 63, 224, 0.95), 0 0 24px 4px rgba(109, 63, 224, 0.30);
+  --under-glow: 0 30px 50px -16px rgba(109, 63, 224, 0.35);
+  --shadow-knob: 0 1px 1px rgba(0, 0, 0, 0.35), 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-tile: 20px;
+  --radius-lg: 28px;
+  --radius-xl: 36px;
+  --radius-pill: 999px;
+  --topbar-h: 72px;
+  --dock-h: 88px;
+  --control-h: 48px;
+  --tile-w: 176px;
+  --tile-w-lg: 264px;
+  --gicon: 56px;
+  --duration-press: 90ms;
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-screen: 380ms;
+  --duration-sweep: 700ms;
+  --duration-drift: 36s;
+  --duration-idle: 3000ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.35, 0.5, 1);
+  --ease-drift: cubic-bezier(0.45, 0, 0.55, 1);
+  --font-display: "Exo 2 Variable", "Exo 2", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Exo 2 Variable", "Exo 2", "Segoe UI", system-ui, sans-serif;
+}
+
+.type-display-xl { font-family: var(--font-display); font-size: 72px; line-height: 76px; font-weight: 800; font-style: italic; letter-spacing: -0.01em; }
+.type-display-lg { font-family: var(--font-display); font-size: 44px; line-height: 50px; font-weight: 800; font-style: italic; }
+.type-display-md { font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 800; font-style: italic; }
+.type-caption { font-family: var(--font-display); font-size: 20px; line-height: 24px; font-weight: 800; font-style: italic; }
+.type-title { font-family: var(--font-ui); font-size: 17px; line-height: 22px; font-weight: 700; }
+.type-body { font-family: var(--font-ui); font-size: 17px; line-height: 26px; font-weight: 500; }
+.type-label { font-family: var(--font-ui); font-size: 16px; line-height: 20px; font-weight: 700; }
+.type-secondary { font-family: var(--font-ui); font-size: 14px; line-height: 20px; font-weight: 600; }
+.type-meta { font-family: var(--font-ui); font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: 0.02em; }
+.type-key { font-family: var(--font-ui); font-size: 12px; line-height: 16px; font-weight: 800; }
+.type-time { font-family: var(--font-ui); font-size: 18px; line-height: 22px; font-weight: 700; }
