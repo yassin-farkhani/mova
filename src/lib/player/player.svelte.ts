@@ -17,6 +17,9 @@ import type { UnlistenFn } from "@tauri-apps/api/event";
 import { MPV_OPTIONS, VOLUME_STEP } from "./options.ts";
 import { parseTrackList, type TrackLists } from "./tracks.ts";
 
+// Node properties (track-list, chapter-list) are only ever observed: a one-off
+// getProperty(name, "node") crashes the app with libmpv-wrapper 0.1.1
+// (docs/player-proof.md, Findings).
 const OBSERVED = [
   ["pause", "flag"],
   ["time-pos", "double", "none"],
@@ -109,6 +112,9 @@ class Player {
           break;
       }
     });
+    // An instance left by a page reload would skip init and never re-send its
+    // current state, so start from a fresh one.
+    await destroy();
     await init({ initialOptions: MPV_OPTIONS, observedProperties: OBSERVED });
     this.#timer = setInterval(() => {
       this.position = this.#rawPosition;
@@ -121,9 +127,14 @@ class Player {
   }
 
   async #readSize() {
-    const w = await getProperty("width", "int64");
-    const h = await getProperty("height", "int64");
-    this.size = w && h ? `${w} × ${h}` : "";
+    try {
+      const w = await getProperty("width", "int64");
+      const h = await getProperty("height", "int64");
+      this.size = w && h ? `${w} × ${h}` : "";
+    } catch {
+      // No video yet (or any more): mpv reports the property as unavailable.
+      this.size = "";
+    }
   }
 
   /** Opens a file, optionally at a saved position in seconds. */
@@ -162,8 +173,10 @@ class Player {
 
   volumeBy = (step: number) => this.setVolume(this.volume + step * VOLUME_STEP);
   toggleMute = () => setProperty("mute", !this.muted);
-  setAudio = (id: number) => setProperty("aid", id);
-  setSubtitle = (id: number | null) => setProperty("sid", id ?? "no");
+  // Track ids go as strings: the wrapper sends JS numbers as doubles, which
+  // mpv refuses for aid and sid.
+  setAudio = (id: number) => setProperty("aid", String(id));
+  setSubtitle = (id: number | null) => setProperty("sid", id === null ? "no" : String(id));
 
   async dispose() {
     clearInterval(this.#timer);

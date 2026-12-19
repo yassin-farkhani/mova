@@ -79,8 +79,13 @@ function fileName(path: string | undefined): string | undefined {
 
 function toTrack(t: MpvTrack): Track {
   const lang = languageName(t.lang);
+  // mpv titles an external file with its extension ("srt"): name it by language instead.
+  if (t.external) {
+    const detail = [codecName(t.codec), fileName(t["external-filename"])].filter(Boolean).join(" · ");
+    return { id: t.id, name: lang ?? "External", detail, external: true, selected: Boolean(t.selected) };
+  }
   const name = t.title && lang && !t.title.toLowerCase().includes(lang.toLowerCase()) ? `${lang} · ${t.title}` : (t.title ?? lang ?? `Track ${t.id}`);
-  const source = t.external ? fileName(t["external-filename"]) : t.default ? "Default" : t.forced ? "Forced" : "Embedded";
+  const source = t.default ? "Default" : t.forced ? "Forced" : "Embedded";
   const detail = [codecName(t.codec), t.type === "audio" ? channels(t["demux-channel-count"]) : undefined, source]
     .filter((part): part is string => Boolean(part))
     .join(" · ");
