@@ -1,0 +1,98 @@
+// Audio and subtitle tracks from mpv's `track-list`, labelled for the TrackMenu.
+
+/** The fields of a `track-list` entry that the menus use. */
+interface MpvTrack {
+  id: number;
+  type: "video" | "audio" | "sub";
+  title?: string;
+  lang?: string;
+  codec?: string;
+  default?: boolean;
+  forced?: boolean;
+  external?: boolean;
+  "external-filename"?: string;
+  selected?: boolean;
+  "demux-channel-count"?: number;
+}
+
+export interface Track {
+  id: number;
+  name: string;
+  detail: string;
+  external: boolean;
+  selected: boolean;
+}
+
+export interface TrackLists {
+  audio: Track[];
+  subs: Track[];
+}
+
+const languages = new Intl.DisplayNames(["en"], { type: "language" });
+
+function languageName(code: string | undefined): string | undefined {
+  if (!code) return undefined;
+  try {
+    return languages.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+function channels(count: number | undefined): string | undefined {
+  switch (count) {
+    case undefined:
+      return undefined;
+    case 1:
+      return "Mono";
+    case 2:
+      return "Stereo";
+    case 6:
+      return "5.1";
+    case 8:
+      return "7.1";
+    default:
+      return `${count} ch`;
+  }
+}
+
+const CODECS: Record<string, string> = {
+  subrip: "SRT",
+  ass: "ASS",
+  ssa: "SSA",
+  hdmv_pgs_subtitle: "PGS",
+  dvd_subtitle: "VobSub",
+  mov_text: "Text",
+  webvtt: "WebVTT",
+  eac3: "E-AC3",
+  truehd: "TrueHD",
+};
+
+function codecName(codec: string | undefined): string | undefined {
+  if (!codec) return undefined;
+  return CODECS[codec] ?? codec.toUpperCase();
+}
+
+function fileName(path: string | undefined): string | undefined {
+  return path?.split(/[\\/]/).pop();
+}
+
+function toTrack(t: MpvTrack): Track {
+  const lang = languageName(t.lang);
+  const name = t.title && lang && !t.title.toLowerCase().includes(lang.toLowerCase()) ? `${lang} · ${t.title}` : (t.title ?? lang ?? `Track ${t.id}`);
+  const source = t.external ? fileName(t["external-filename"]) : t.default ? "Default" : t.forced ? "Forced" : "Embedded";
+  const detail = [codecName(t.codec), t.type === "audio" ? channels(t["demux-channel-count"]) : undefined, source]
+    .filter((part): part is string => Boolean(part))
+    .join(" · ");
+  return { id: t.id, name, detail, external: Boolean(t.external), selected: Boolean(t.selected) };
+}
+
+/** Splits mpv's `track-list` into labelled audio and subtitle tracks; external subtitles go last. */
+export function parseTrackList(list: unknown): TrackLists {
+  const tracks = Array.isArray(list) ? (list as MpvTrack[]) : [];
+  const subs = tracks.filter((t) => t.type === "sub").map(toTrack);
+  return {
+    audio: tracks.filter((t) => t.type === "audio").map(toTrack),
+    subs: [...subs.filter((t) => !t.external), ...subs.filter((t) => t.external)],
+  };
+}

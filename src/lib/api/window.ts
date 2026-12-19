@@ -19,3 +19,9 @@ export const isMaximized = () => appWindow().isMaximized();
 /** Calls `handler` with the maximized state whenever the window is resized. */
 export const onMaximizedChange = (handler: (maximized: boolean) => void): Promise<UnlistenFn> =>
   appWindow().onResized(async () => handler(await isMaximized()));
+
+export const isFullscreen = () => appWindow().isFullscreen();
+export const setFullscreen = (on: boolean) => appWindow().setFullscreen(on);
+/** Calls `handler` with the fullscreen state whenever the window is resized. */
+export const onFullscreenChange = (handler: (fullscreen: boolean) => void): Promise<UnlistenFn> =>
+  appWindow().onResized(async () => handler(await isFullscreen()));

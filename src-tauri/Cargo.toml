@@ -22,6 +22,7 @@ serde_json = "1"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-libmpv = "=0.3.2"
 
 
 # https://tauri.app/concept/size/#cargo-configuration

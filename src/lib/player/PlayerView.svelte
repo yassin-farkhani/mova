@@ -1,0 +1,322 @@
+<script lang="ts">
+  // The controls drawn by the WebView over mpv's video, as in
+  // design/mockups/player-episode.html and player-tracks.html. Nothing here may
+  // use backdrop-filter: the WebView cannot see the video below it.
+  import { onMount } from "svelte";
+  import Stage from "#lib/components/Stage.svelte";
+  import WindowButtons from "#lib/components/WindowButtons.svelte";
+  import { isFullscreen, onFullscreenChange, setFullscreen } from "#lib/api/window.ts";
+  import { player } from "./player.svelte.ts";
+  import { formatTime } from "./format.ts";
+  import { SEEK_STEP, SEEK_STEP_LONG } from "./options.ts";
+  import SeekBar from "./SeekBar.svelte";
+  import TrackMenu from "./TrackMenu.svelte";
+
+  let {
+    title,
+    meta = "",
+    backLabel,
+    onexit,
+  }: {
+    title?: string;
+    meta?: string;
+    backLabel: string;
+    onexit: () => void;
+  } = $props();
+
+  /** --duration-idle: controls and cursor hide after this long without input. */
+  const IDLE_MS = 3000;
+
+  let menu: "audio" | "subs" | null = $state(null);
+  let trackMenu: TrackMenu | undefined = $state();
+  let fullscreen = $state(false);
+  let awake = $state(true);
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  let volumeShown = $state(false);
+  let volumeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const visible = $derived(awake || player.paused || menu !== null);
+
+  function wake() {
+    awake = true;
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => (awake = false), IDLE_MS);
+  }
+
+  function showVolume() {
+    volumeShown = true;
+    clearTimeout(volumeTimer);
+    volumeTimer = setTimeout(() => (volumeShown = false), 1200);
+  }
+
+  const toggleFullscreen = () => setFullscreen(!fullscreen);
+  const toggleMenu = (which: "audio" | "subs") => (menu = menu === which ? null : which);
+
+  function onKeydown(event: KeyboardEvent) {
+    wake();
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    let handled = true;
+    switch (key) {
+      case " ":
+        void player.togglePause();
+        break;
+      case "ArrowLeft":
+        void player.seekBy(-(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP));
+        break;
+      case "ArrowRight":
+        void player.seekBy(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP);
+        break;
+      case "ArrowUp":
+      case "ArrowDown": {
+        const step = key === "ArrowUp" ? -1 : 1;
+        if (menu) trackMenu?.move(step);
+        else {
+          void player.volumeBy(-step);
+          showVolume();
+        }
+        break;
+      }
+      case "m":
+        void player.toggleMute();
+        showVolume();
+        break;
+      case "f":
+        void toggleFullscreen();
+        break;
+      case "a":
+        toggleMenu("audio");
+        break;
+      case "s":
+        toggleMenu("subs");
+        break;
+      case "Escape":
+        if (menu) menu = null;
+        else if (fullscreen) void setFullscreen(false);
+        else onexit();
+        break;
+      default:
+        handled = false;
+    }
+    if (handled) event.preventDefault();
+  }
+
+  function onDblclick(event: MouseEvent) {
+    const target = event.target as Element | null;
+    if (target?.closest("button, [role='slider'], [role='menu']")) return;
+    void toggleFullscreen();
+  }
+
+  onMount(() => {
+    wake();
+    void isFullscreen().then((f) => (fullscreen = f));
+    const unlisten = onFullscreenChange((f) => (fullscreen = f));
+    return () => {
+      clearTimeout(idleTimer);
+      clearTimeout(volumeTimer);
+      void unlisten.then((f) => f());
+      // Leaving the player never leaves the window fullscreen.
+      void setFullscreen(false);
+    };
+  });
+</script>
+
+<svelte:window onkeydown={onKeydown} />
+
+<div
+  class={["mova-root player", { "is-hidden": !visible }]}
+  data-theme="dark"
+  role="presentation"
+  onpointermove={wake}
+  onpointerdown={wake}
+  ondblclick={onDblclick}
+>
+  <div class="pl-shade-top fade"></div>
+  <div class="pl-shade-bot fade"></div>
+
+  <Stage>
+    {#if !fullscreen}<div class="drag" data-tauri-drag-region></div>{/if}
+
+    <div class="pl-head top">
+      <button class="pl-back" onclick={onexit}>
+        <span class="mv-k" style="border-color: currentColor">Esc</span>
+        <svg class="mova-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg>
+        {backLabel}
+      </button>
+      <div class="pl-title">
+        {#if meta}<small>{meta}</small>{/if}
+        <b>{title || player.title}</b>
+      </div>
+    </div>
+
+    {#if !fullscreen}<div class="pl-win top"><WindowButtons /></div>{/if}
+
+    {#if menu}
+      <div class="pl-tracks">
+        {#key menu}
+          {#if menu === "audio"}
+            <TrackMenu bind:this={trackMenu} header="Audio" tracks={player.tracks.audio} onpick={(id) => id !== null && void player.setAudio(id)} />
+          {:else}
+            <TrackMenu bind:this={trackMenu} header="Subtitles" tracks={player.tracks.subs} allowOff onpick={(id) => void player.setSubtitle(id)} />
+          {/if}
+        {/key}
+      </div>
+    {/if}
+
+    <div class="pl-bar bottom">
+      <div class="pl-seekrow">
+        <span class="mova-time">{formatTime(player.position)}</span>
+        <div style="flex: 1">
+          <SeekBar
+            label="Seek"
+            value={player.position}
+            max={player.duration}
+            buffered={player.buffered}
+            ticks={player.chapters}
+            bubble={formatTime}
+            onchange={(v) => void player.seekTo(v)}
+          />
+        </div>
+        <span class="mova-time mova-time--muted">−{formatTime(player.duration - player.position)}</span>
+      </div>
+
+      <div class="pl-row">
+        <button class="pl-btn" aria-label="Back 10 seconds" onclick={() => void player.seekBy(-SEEK_STEP)}>
+          <img class="mova-gicon" src="/brand/icons/seek-backward.png" width="64" height="64" alt="" draggable="false" />
+          <span class="mv-tag">←</span>
+        </button>
+        <button class="pl-btn pl-btn--main" aria-label={player.paused ? "Play" : "Pause"} onclick={() => void player.togglePause()}>
+          {#key player.paused}
+            <img class="mova-gicon pop" src={player.paused ? "/brand/icons/play.png" : "/brand/icons/pause.png"} width="92" height="92" alt="" draggable="false" />
+          {/key}
+          <span class="mv-tag">Space</span>
+        </button>
+        <button class="pl-btn" aria-label="Forward 10 seconds" onclick={() => void player.seekBy(SEEK_STEP)}>
+          <img class="mova-gicon" src="/brand/icons/seek-forward.png" width="64" height="64" alt="" draggable="false" />
+          <span class="mv-tag">→</span>
+        </button>
+
+        <span class="pl-vol">
+          <button class="vol-btn" aria-label={player.muted ? "Unmute" : "Mute"} onclick={() => void player.toggleMute()}>
+            <img class="mova-gicon" src={player.muted ? "/brand/icons/mute.png" : "/brand/icons/volume.png"} width="52" height="52" alt="" draggable="false" />
+          </button>
+          <span class="vol-bar">
+            <SeekBar label="Volume" value={player.muted ? 0 : player.volume} max={100} onchange={(v) => void player.setVolume(v)} />
+            {#if volumeShown}<span class="vol-bubble">{player.muted ? "Muted" : `${Math.round(player.volume)}%`}</span>{/if}
+          </span>
+        </span>
+
+        <span class="pl-sp"></span>
+
+        <button class={["pl-btn", { "is-on": menu === "audio" }]} aria-label="Audio" aria-expanded={menu === "audio"} onclick={() => toggleMenu("audio")}>
+          <img class="mova-gicon" src="/brand/icons/audio-tracks.png" width="64" height="64" alt="" draggable="false" />
+          <span class="mv-tag">A</span>
+        </button>
+        <button class={["pl-btn", { "is-on": menu === "subs" }]} aria-label="Subtitles" aria-expanded={menu === "subs"} onclick={() => toggleMenu("subs")}>
+          <img class="mova-gicon" src="/brand/icons/subtitles.png" width="64" height="64" alt="" draggable="false" />
+          <span class="mv-tag">S</span>
+        </button>
+        <button class={["pl-btn", { "is-on": fullscreen }]} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} onclick={() => void toggleFullscreen()}>
+          <img class="mova-gicon" src="/brand/icons/fullscreen.png" width="64" height="64" alt="" draggable="false" />
+          <span class="mv-tag">F</span>
+        </button>
+      </div>
+    </div>
+  </Stage>
+</div>
+
+<style>
+  .player {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: transparent;
+  }
+  .player.is-hidden {
+    cursor: none;
+  }
+
+  .drag {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 120px;
+    z-index: 2;
+  }
+
+  .fade,
+  .top,
+  .bottom {
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out);
+  }
+  .is-hidden :is(.fade, .top, .bottom, .pl-tracks) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .is-hidden .top {
+    transform: translateY(-12px);
+  }
+  .is-hidden .bottom {
+    transform: translateY(12px);
+  }
+
+  .pl-back {
+    cursor: pointer;
+  }
+  .pl-btn {
+    outline: none;
+    padding: 0;
+  }
+  .pl-btn:hover,
+  .pl-btn:focus-visible {
+    box-shadow:
+      0 0 0 4px #c9b2ff,
+      0 0 26px rgba(150, 110, 255, 0.7),
+      0 6px 16px rgba(0, 0, 0, 0.5);
+  }
+  /* A toggle that is on gets a violet tint (PlayerControls.md). */
+  .pl-btn.is-on {
+    background:
+      radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 60%),
+      linear-gradient(180deg, rgba(150, 110, 255, 0.55), rgba(85, 48, 204, 0.55));
+  }
+  .pop {
+    animation: pop var(--duration-fast) var(--ease-pop);
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.9);
+    }
+  }
+
+  .vol-btn {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .vol-bar {
+    position: relative;
+    width: 160px;
+  }
+  .vol-bubble {
+    position: absolute;
+    left: 50%;
+    bottom: 36px;
+    transform: translateX(-50%);
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--overlay);
+    border: 1px solid var(--glass-edge);
+    color: var(--on-video);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+</style>

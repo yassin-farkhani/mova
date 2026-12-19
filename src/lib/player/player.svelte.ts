@@ -1,0 +1,178 @@
+// The libmpv player in the main window. mpv draws below the WebView; this
+// module drives it and mirrors its state for the controls.
+//
+// Phase 1 talks to the plugin from the page. In phase 4 playback state and
+// progress move to Rust (CLAUDE.md, Architecture) and this becomes a thin view.
+
+import {
+  command,
+  destroy,
+  getProperty,
+  init,
+  observeProperties,
+  setProperty,
+  type MpvObservableProperty,
+} from "tauri-plugin-libmpv-api";
+import type { UnlistenFn } from "@tauri-apps/api/event";
+import { MPV_OPTIONS, VOLUME_STEP } from "./options.ts";
+import { parseTrackList, type TrackLists } from "./tracks.ts";
+
+const OBSERVED = [
+  ["pause", "flag"],
+  ["time-pos", "double", "none"],
+  ["duration", "double", "none"],
+  ["demuxer-cache-time", "double", "none"],
+  ["volume", "double"],
+  ["mute", "flag"],
+  ["track-list", "node"],
+  ["chapter-list", "node"],
+  ["idle-active", "flag"],
+  ["hwdec-current", "string", "none"],
+  ["video-codec", "string", "none"],
+  ["width", "int64", "none"],
+  ["height", "int64", "none"],
+  ["media-title", "string", "none"],
+] as const satisfies MpvObservableProperty[];
+
+/** How often the shown time follows mpv's position, which changes every frame. */
+const POSITION_INTERVAL_MS = 250;
+
+class Player {
+  ready = $state(false);
+  /** A file is loaded (playing or paused). The page turns transparent while true. */
+  active = $state(false);
+  paused = $state(true);
+  position = $state(0);
+  duration = $state(0);
+  buffered = $state(0);
+  volume = $state(100);
+  muted = $state(false);
+  tracks: TrackLists = $state({ audio: [], subs: [] });
+  chapters: number[] = $state([]);
+  title = $state("");
+  /** Diagnostics for docs/player-proof.md. */
+  hwdec = $state("");
+  codec = $state("");
+  size = $state("");
+  positionEventsPerSecond = $state(0);
+
+  #unlisten: UnlistenFn | undefined;
+  #timer: ReturnType<typeof setInterval> | undefined;
+  #rawPosition = 0;
+  #positionEvents = 0;
+  #tick = 0;
+
+  async start() {
+    if (this.ready) return;
+    this.#unlisten = await observeProperties(OBSERVED, ({ name, data }) => {
+      switch (name) {
+        case "pause":
+          this.paused = data;
+          break;
+        case "time-pos":
+          this.#rawPosition = data ?? 0;
+          this.#positionEvents++;
+          break;
+        case "duration":
+          this.duration = data ?? 0;
+          break;
+        case "demuxer-cache-time":
+          this.buffered = data ?? 0;
+          break;
+        case "volume":
+          this.volume = data;
+          break;
+        case "mute":
+          this.muted = data;
+          break;
+        case "track-list":
+          this.tracks = parseTrackList(data);
+          break;
+        case "chapter-list":
+          this.chapters = Array.isArray(data) ? data.map((c: { time: number }) => c.time) : [];
+          break;
+        case "idle-active":
+          this.active = !data;
+          break;
+        case "hwdec-current":
+          this.hwdec = data ?? "";
+          break;
+        case "video-codec":
+          this.codec = data ?? "";
+          break;
+        case "width":
+        case "height":
+          void this.#readSize();
+          break;
+        case "media-title":
+          this.title = data ?? "";
+          break;
+      }
+    });
+    await init({ initialOptions: MPV_OPTIONS, observedProperties: OBSERVED });
+    this.#timer = setInterval(() => {
+      this.position = this.#rawPosition;
+      if (++this.#tick % (1000 / POSITION_INTERVAL_MS) === 0) {
+        this.positionEventsPerSecond = this.#positionEvents;
+        this.#positionEvents = 0;
+      }
+    }, POSITION_INTERVAL_MS);
+    this.ready = true;
+  }
+
+  async #readSize() {
+    const w = await getProperty("width", "int64");
+    const h = await getProperty("height", "int64");
+    this.size = w && h ? `${w} × ${h}` : "";
+  }
+
+  /** Opens a file, optionally at a saved position in seconds. */
+  async open(path: string, start?: number) {
+    await this.start();
+    const args: (string | number)[] = [path];
+    if (start && start > 0) args.push("replace", -1, `start=${start}`);
+    await command("loadfile", args);
+    this.position = this.#rawPosition = start ?? 0;
+    await setProperty("pause", false);
+  }
+
+  /** Stops playback and returns the position it stopped at, for resuming later. */
+  async stop(): Promise<number> {
+    const at = (await getProperty("time-pos", "double")) ?? this.#rawPosition;
+    await command("stop");
+    return at;
+  }
+
+  togglePause = () => setProperty("pause", !this.paused);
+
+  async seekTo(seconds: number) {
+    const to = Math.max(0, Math.min(seconds, this.duration || seconds));
+    this.position = this.#rawPosition = to;
+    await command("seek", [to, "absolute+exact"]);
+  }
+
+  seekBy = (seconds: number) => this.seekTo(this.#rawPosition + seconds);
+
+  async setVolume(percent: number) {
+    const v = Math.round(Math.max(0, Math.min(100, percent)));
+    this.volume = v;
+    await setProperty("volume", v);
+    if (this.muted && v > 0) await setProperty("mute", false);
+  }
+
+  volumeBy = (step: number) => this.setVolume(this.volume + step * VOLUME_STEP);
+  toggleMute = () => setProperty("mute", !this.muted);
+  setAudio = (id: number) => setProperty("aid", id);
+  setSubtitle = (id: number | null) => setProperty("sid", id ?? "no");
+
+  async dispose() {
+    clearInterval(this.#timer);
+    this.#unlisten?.();
+    this.#unlisten = undefined;
+    this.ready = false;
+    this.active = false;
+    await destroy();
+  }
+}
+
+export const player = new Player();

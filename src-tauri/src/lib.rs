@@ -22,6 +22,7 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_libmpv::init())
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
