@@ -12,7 +12,7 @@ Mova plays the movies and shows you own from one folder on your PC. It reads `Mo
 
 ## Status
 
-Early development. Phase 1 (base and player proof) is nearly done: libmpv plays inside the Mova window with hardware decoding, and the results are in [`docs/player-proof.md`](docs/player-proof.md). The library engine, the screens and the first release come next.
+Early development. Phase 1 (base and player proof) is done: libmpv plays inside the Mova window with hardware decoding, the results are in [`docs/player-proof.md`](docs/player-proof.md), and the motion of the home screen is in place. The library engine comes next, then the screens and the first release.
 
 ## Stack
 

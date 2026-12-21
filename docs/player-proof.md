@@ -5,7 +5,7 @@ Phase 1 go/no-go for playing video with libmpv inside Mova's main window (`tauri
 ## Setup
 
 - Laptop: GIGABYTE G5 KF5, i5-13500H, Intel Iris Xe (internal panel) + RTX 4060 Laptop, 1920 × 1080 at 100 %, Windows 11.
-- Mova 0.1.0, `npm run tauri dev` unless noted. Page: `/player-test` (temporary). It also opens `?file=<path>&start=<seconds>` directly, so checks can be scripted over the WebView2 DevTools port (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`, local only).
+- Mova 0.1.0, `npm run tauri dev` unless noted. Page: `/player-test` (temporary, removed after the proof). It also opened `?file=<path>&start=<seconds>` directly, so checks could be scripted over the WebView2 DevTools port (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`, local only).
 - Libraries, fetched by `npx tauri-plugin-libmpv-api setup-lib` into `src-tauri/lib/` (git-ignored, bundled as resources):
 
 | File | Build | SHA-256 |
@@ -38,7 +38,7 @@ Status: **Pass**, **Fail**, **Partial** (verified in part), **Pending** (needs t
 | 6 | Audio and subtitle tracks listed from `track-list`, switch live; external `.srt` shown | Partial | B: audio "Track 1 · AAC · 5.1 · Default"; subtitles "Off" and "External · SRT · Avatar (2009).srt", loaded by `sub-auto=fuzzy`, selected by default and rendering (`sub-text` read back). Off ↔ SRT switch live with ↑ ↓ Enter. Switching between several audio or embedded subtitle tracks is untested: no sample has them. |
 | 7 | Fullscreen on and off (F, double-click) keeps the video sized right; also resize and maximize | Pass | F, Esc and double-click on the video toggle fullscreen (double-click on controls does not). Video sizing confirmed by the owner. |
 | 8 | Keys: Space, ← →, ↑ ↓, M, F, A, S, Esc | Pass | Space pauses and holds the position; ← → ±10 s (Shift ±60 s); ↑ ↓ ±5 volume; M mutes; F fullscreen; A and S open the menus, ↑ ↓ Enter pick, Esc closes the menu, then leaves fullscreen, then leaves the player. |
-| 9 | Frameless transparent window drags, resizes, keeps shadow and rounded corners | Partial | The owner found the title and the window buttons drifting from the corners when resizing. Fixed: window chrome is now pinned to the window's edges (`--bleed-x`, `--bleed-y` in `Stage.svelte`) and holds its place on every frame of a live resize. Waiting for the owner to confirm. |
+| 9 | Frameless transparent window drags, resizes, keeps shadow and rounded corners | Pass | The owner found the title and the window buttons drifting from the corners when resizing. Fixed: window chrome is now pinned to the window's edges (`--bleed-x`, `--bleed-y` in `Stage.svelte`) and holds its place on every frame of a live resize. Confirmed by the owner after the fix. |
 | 10 | Controls and cursor hide after 3 s without input, come back on movement | Pass | After 3 s of playback with no input: `is-hidden`, controls opacity 0, `cursor: none`; a pointer move restores them at once. They stay while paused or a menu is open. |
 | 11 | Stop and open another file; closing the window releases mpv without a crash | Pass | Esc stops (`idle-active` true, page background back), opening A afterwards in the same page plays on `d3d11va`. Closing the window while playing: the plugin destroys mpv first, the app exits with code 0 (dev) and cleanly (release), no Application Error event. |
 | 12 | Start at a saved position (`start=`); position read back on stop | Pass | B opened with `start=600` plays from 10:00; A reopened with `start=20`. Stop reads `time-pos` back ("Stopped at 10:35 (635.13 s)"). |
