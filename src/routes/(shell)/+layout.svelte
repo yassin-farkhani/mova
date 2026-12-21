@@ -91,7 +91,12 @@
   .in-right {
     --from: 160px;
   }
+  /* Both ends written out, so they run off the main thread while a section mounts. */
   @keyframes leave {
+    from {
+      opacity: 1;
+      transform: none;
+    }
     to {
       opacity: 0;
       transform: translateX(var(--to));
@@ -101,6 +106,10 @@
     from {
       opacity: 0;
       transform: translateX(var(--from));
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 </style>

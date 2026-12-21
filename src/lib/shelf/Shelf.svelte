@@ -398,8 +398,13 @@
   .settled .glow {
     animation: breathe var(--duration-breathe) ease-in-out infinite alternate;
   }
-  /* Starts from the resting glow, so it never jumps when the tile settles. */
+  /* Starts from the resting glow, so it never jumps when the tile settles. Both ends
+     are written out: with one missing, WebView2 runs it on the main thread, every frame. */
   @keyframes breathe {
+    from {
+      opacity: 1;
+      transform: scale(1.015);
+    }
     to {
       opacity: 0.55;
       transform: scale(0.99);
