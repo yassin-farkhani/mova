@@ -9,7 +9,6 @@
 </script>
 
 <nav class="mv-dock mova-glass" aria-label="Sections">
-  <span class="mv-tag" style="left: 22px">Ctrl ⇧ Tab</span>
   {#each sections as s, i (s.path)}
     <a class="mv-dock__btn dock-btn" href={s.path} aria-label={s.label} aria-current={i === current ? "page" : undefined}>
       <img class="mova-gicon" src={s.icon} width="74" height="74" alt="" draggable="false" />
@@ -17,7 +16,6 @@
     </a>
   {/each}
   <span class={["dot", { on: current !== -1 }]} style:--at={Math.max(0, current)}></span>
-  <span class="mv-tag" style="right: 22px">Ctrl Tab</span>
 </nav>
 
 <style>
