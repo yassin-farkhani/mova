@@ -8,7 +8,7 @@ We are starting phase 3 of Mova: every screen on real data. Re-read the Design a
 
 How we work: same as before. One step at a time; two or three lines before each step; checks clean, commit, **go on without waiting**. Stop only at a **Checkpoint**, when something is unclear, or before a new dependency. PowerShell 5.1. Commits carry only my git identity.
 
-Shared rules for every screen: selection moves with the arrows and follows the mouse; the selected item has the violet frame, lifts, and shows its floating label; Enter opens or plays; Esc goes back; hints at the bottom corners show the keys that work on that screen; the top-right status pill shows "N movies · N shows" and "Up to date", or "Scanning · x of y" with the violet meter while a scan runs, and the bell with the review count opens Review matches.
+Shared rules for every screen: selection moves with the arrows; on shelves, hovering a movie or show only highlights it, a click selects it and a click on the selected one opens it; in menus and the dock, selection follows the mouse; the dock has no Ctrl+Tab keycaps, unlike in the mockups; the selected item has the violet frame, lifts, and shows its floating label; Enter opens or plays; Esc goes back; hints at the bottom corners show the keys that work on that screen; the top-right status pill shows "N movies · N shows" and "Up to date", or "Scanning · x of y" with the violet meter while a scan runs, and the bell with the review count opens Review matches.
 
 ## Steps
 
