@@ -48,8 +48,31 @@ html.is-playing .app {
 
 .screen-title {
   position: absolute;
-  left: 96px;
-  top: 160px;
+  left: calc(96px - var(--bleed-x));
+  top: calc(160px - var(--bleed-y));
   margin: 0;
   color: var(--text);
+}
+
+/* Chrome that belongs to the window's edges, not the stage's: it stays in its
+   corner whatever the window's shape. */
+.stage .mv-edge {
+  top: calc(22px - var(--bleed-y));
+}
+.stage .mv-edge--left {
+  left: calc(-48px - var(--bleed-x));
+}
+.stage .mv-edge--right {
+  right: calc(-48px - var(--bleed-x));
+}
+.stage .mv-dock {
+  bottom: calc(18px - var(--bleed-y));
+}
+.stage .pl-head {
+  left: calc(56px - var(--bleed-x));
+  top: calc(40px - var(--bleed-y));
+}
+.stage .pl-win {
+  right: calc(28px - var(--bleed-x));
+  top: calc(28px - var(--bleed-y));
 }
