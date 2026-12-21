@@ -21,6 +21,7 @@
   // column and a camera follows it (design/motion.md, Shelf).
   import { onMount, tick } from "svelte";
   import { motionOn, press, spring, SpringLoop } from "#lib/motion/motion.ts";
+  import { pushWaves } from "#lib/motion/waves.ts";
   import { cameraTarget, columnOf, neighbour, slotOf, visibleRange, type Direction } from "./slots.ts";
 
   let {
@@ -86,6 +87,11 @@
     return () => clearTimeout(timer);
   });
 
+  function select(index: number) {
+    pushWaves(index - selected, Math.abs(columnOf(index) - columnOf(selected)));
+    selected = index;
+  }
+
   const focusHero = () => track.querySelector<HTMLElement>(".hero")?.focus({ preventScroll: true });
 
   onMount(() => {
@@ -100,14 +106,14 @@
     event.preventDefault();
     const next = neighbour(selected, items.length, direction);
     if (next === selected || items.length === 0) return;
-    selected = next;
+    select(next);
     await tick();
     focusHero();
   }
 
   function onClick(event: MouseEvent, index: number) {
     if (index !== selected) {
-      selected = index;
+      select(index);
       return;
     }
     // Enter clicks without a pointer, so the tile has to be sunk by hand.
@@ -170,21 +176,24 @@
 </div>
 
 <style>
+  /* Taller than its tiles so the mask does not cut the glow and the shadows; only
+     the tiles take the pointer, since the window's drag band lies below. */
   .shelf {
     position: absolute;
     left: 0;
     right: 0;
-    top: 140px;
-    height: 740px;
+    top: 90px;
+    height: 870px;
     z-index: 2;
+    pointer-events: none;
     mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
   }
   .track {
     position: absolute;
     left: 0;
-    top: 0;
+    top: 50px;
     width: 1px;
-    height: 100%;
+    height: 740px;
     will-change: transform;
   }
 
@@ -198,6 +207,7 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
+    pointer-events: auto;
     outline: none;
     transition:
       left var(--duration-tile) var(--ease-spring),
