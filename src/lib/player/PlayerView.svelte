@@ -57,6 +57,19 @@
   const toggleFullscreen = () => setFullscreen(!fullscreen);
   const toggleMenu = (which: "audio" | "subs") => (menu = menu === which ? null : which);
 
+  /** A held key would restart the ripple before it is ever seen. */
+  const RIPPLE_GAP_MS = 300;
+  let ripple = $state({ count: 0, seconds: 0 });
+  let rippledAt = 0;
+
+  function seek(seconds: number) {
+    void player.seekBy(seconds);
+    const now = performance.now();
+    if (Math.sign(seconds) === Math.sign(ripple.seconds) && now - rippledAt < RIPPLE_GAP_MS) return;
+    rippledAt = now;
+    ripple = { count: ripple.count + 1, seconds };
+  }
+
   /** The menu closes in one piece, without the stagger it opened with. */
   const sinkAway = (_node: Element) => ({
     duration: motionOn() ? CLOSE_MS : 0,
@@ -75,11 +88,11 @@
         press(playButton);
         break;
       case "ArrowLeft":
-        void player.seekBy(-(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP));
+        seek(-(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP));
         press(backButton);
         break;
       case "ArrowRight":
-        void player.seekBy(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP);
+        seek(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP);
         press(forwardButton);
         break;
       case "ArrowUp":
@@ -166,6 +179,14 @@
 
     {#if !fullscreen}<div class="pl-win top"><WindowButtons /></div>{/if}
 
+    {#key ripple.count}
+      {#if ripple.count > 0}
+        <div class={["ripple", { ahead: ripple.seconds > 0 }]} aria-hidden="true">
+          {ripple.seconds > 0 ? "+" : "−"}{Math.abs(ripple.seconds)} s
+        </div>
+      {/if}
+    {/key}
+
     {#if menu}
       <div class="pl-tracks" out:sinkAway>
         {#key menu}
@@ -196,7 +217,7 @@
       </div>
 
       <div class="pl-row">
-        <button bind:this={backButton} class="pl-btn" aria-label="Back 10 seconds" onclick={() => void player.seekBy(-SEEK_STEP)}>
+        <button bind:this={backButton} class="pl-btn" aria-label="Back 10 seconds" onclick={() => seek(-SEEK_STEP)}>
           <img class="mova-gicon" src="/brand/icons/seek-backward.png" width="64" height="64" alt="" draggable="false" />
           <span class="mv-tag">←</span>
         </button>
@@ -206,7 +227,7 @@
           {/key}
           <span class="mv-tag">Space</span>
         </button>
-        <button bind:this={forwardButton} class="pl-btn" aria-label="Forward 10 seconds" onclick={() => void player.seekBy(SEEK_STEP)}>
+        <button bind:this={forwardButton} class="pl-btn" aria-label="Forward 10 seconds" onclick={() => seek(SEEK_STEP)}>
           <img class="mova-gicon" src="/brand/icons/seek-forward.png" width="64" height="64" alt="" draggable="false" />
           <span class="mv-tag">→</span>
         </button>
@@ -246,6 +267,12 @@
     inset: 0;
     overflow: hidden;
     background: transparent;
+    animation: fade-in var(--duration-player-in) var(--ease-out);
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
   }
   .player.is-hidden {
     cursor: none;
@@ -264,18 +291,18 @@
   .top,
   .bottom {
     transition:
-      opacity var(--duration-base) var(--ease-out),
-      transform var(--duration-base) var(--ease-out);
+      opacity 260ms var(--ease-out),
+      transform 420ms var(--ease-spring);
   }
   .is-hidden :is(.fade, .top, .bottom, .pl-tracks) {
     opacity: 0;
     pointer-events: none;
   }
   .is-hidden .top {
-    transform: translateY(-12px);
+    transform: translateY(-40px);
   }
   .is-hidden .bottom {
-    transform: translateY(12px);
+    transform: translateY(40px);
   }
 
   .pl-back {
@@ -313,11 +340,54 @@
       linear-gradient(180deg, rgba(150, 110, 255, 0.55), rgba(85, 48, 204, 0.55));
   }
   .pop {
-    animation: pop var(--duration-fast) var(--ease-pop);
+    animation: pop var(--duration-swap) var(--ease-spring);
   }
   @keyframes pop {
-    from {
-      transform: scale(0.9);
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+  }
+
+  /* Invisible without its animation, so it never shows when motion is off. */
+  .ripple {
+    position: absolute;
+    left: 240px;
+    top: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 200px;
+    height: 200px;
+    margin-top: -100px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(150, 110, 255, 0.45), rgba(150, 110, 255, 0));
+    color: var(--on-video);
+    font-size: 26px;
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    animation: ripple var(--duration-ripple) var(--ease-out);
+  }
+  .ripple.ahead {
+    left: auto;
+    right: 240px;
+  }
+  @keyframes ripple {
+    0% {
+      transform: scale(0.6);
+    }
+    25% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      transform: scale(1.25);
     }
   }
 

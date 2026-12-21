@@ -37,10 +37,16 @@
   transition-duration: var(--duration-press);
 }
 
-/* components.css already removes animations and transitions when motion is off.
-   Under Windows' reduced motion it keeps the delays, which would still hold a
-   change back. */
+/* components.css already removes animations and transitions inside .mova-root when
+   motion is off, but not on the root itself. Under Windows' reduced motion it also
+   keeps the delays, which would still hold a change back. */
+[data-motion="off"] .mova-root {
+  animation: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) .mova-root {
+    animation: none !important;
+  }
   :root:not([data-motion="on"]) .mova-root :is(*, *::before, *::after) {
     transition-delay: 0s !important;
   }
