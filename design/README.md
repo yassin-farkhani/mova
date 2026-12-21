@@ -54,7 +54,7 @@ Mova is a personal movie and show library and player for Windows. Its look is **
 - Selectable things carry `.mova-ring`; `.is-selected` or `:focus-visible` lights them with `glow` (a pale-violet rim and a violet halo).
 - Tiles: lift 10 px, scale 1.09, `shadow-3` plus `under-glow`, a light pool below, one `.mova-sweep` light pass, a white caption bubble with title and meta; other tiles dim to 78% (`.mova-shelf--dim`) and neighbours step 8–10 px aside.
 - Buttons: lift 2 px, scale 1.05, `under-glow`. Rows and menu items: scale 1.02 and a faint violet ground.
-- Hover equals selection (the mouse moves the light). Pressed sinks and inverts the bevel for `duration-press`.
+- Hover equals selection (the mouse moves the light), except on shelves: there hover only highlights a tile and a click selects it. Pressed sinks and inverts the bevel for `duration-press`.
 
 ## Type
 
