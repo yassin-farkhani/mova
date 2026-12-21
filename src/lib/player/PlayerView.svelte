@@ -3,9 +3,11 @@
   // design/mockups/player-episode.html and player-tracks.html. Nothing here may
   // use backdrop-filter: the WebView cannot see the video below it.
   import { onMount } from "svelte";
+  import { cubicIn } from "svelte/easing";
   import Stage from "#lib/components/Stage.svelte";
   import WindowButtons from "#lib/components/WindowButtons.svelte";
   import { isFullscreen, onFullscreenChange, setFullscreen } from "#lib/api/window.ts";
+  import { CLOSE_MS, motionOn, press } from "#lib/motion/motion.ts";
   import { player } from "./player.svelte.ts";
   import { formatTime } from "./format.ts";
   import { SEEK_STEP, SEEK_STEP_LONG } from "./options.ts";
@@ -29,6 +31,9 @@
 
   let menu: "audio" | "subs" | null = $state(null);
   let trackMenu: TrackMenu | undefined = $state();
+  let playButton: HTMLButtonElement | undefined = $state();
+  let backButton: HTMLButtonElement | undefined = $state();
+  let forwardButton: HTMLButtonElement | undefined = $state();
   let fullscreen = $state(false);
   let awake = $state(true);
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -52,6 +57,13 @@
   const toggleFullscreen = () => setFullscreen(!fullscreen);
   const toggleMenu = (which: "audio" | "subs") => (menu = menu === which ? null : which);
 
+  /** The menu closes in one piece, without the stagger it opened with. */
+  const sinkAway = (_node: Element) => ({
+    duration: motionOn() ? CLOSE_MS : 0,
+    easing: cubicIn,
+    css: (t: number) => `opacity: ${t}; transform: translateY(${(1 - t) * 24}px) scale(${0.94 + t * 0.06})`,
+  });
+
   function onKeydown(event: KeyboardEvent) {
     wake();
     if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -60,12 +72,15 @@
     switch (key) {
       case " ":
         void player.togglePause();
+        press(playButton);
         break;
       case "ArrowLeft":
         void player.seekBy(-(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP));
+        press(backButton);
         break;
       case "ArrowRight":
         void player.seekBy(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP);
+        press(forwardButton);
         break;
       case "ArrowUp":
       case "ArrowDown": {
@@ -152,7 +167,7 @@
     {#if !fullscreen}<div class="pl-win top"><WindowButtons /></div>{/if}
 
     {#if menu}
-      <div class="pl-tracks">
+      <div class="pl-tracks" out:sinkAway>
         {#key menu}
           {#if menu === "audio"}
             <TrackMenu bind:this={trackMenu} header="Audio" tracks={player.tracks.audio} onpick={(id) => id !== null && void player.setAudio(id)} />
@@ -181,17 +196,17 @@
       </div>
 
       <div class="pl-row">
-        <button class="pl-btn" aria-label="Back 10 seconds" onclick={() => void player.seekBy(-SEEK_STEP)}>
+        <button bind:this={backButton} class="pl-btn" aria-label="Back 10 seconds" onclick={() => void player.seekBy(-SEEK_STEP)}>
           <img class="mova-gicon" src="/brand/icons/seek-backward.png" width="64" height="64" alt="" draggable="false" />
           <span class="mv-tag">←</span>
         </button>
-        <button class="pl-btn pl-btn--main" aria-label={player.paused ? "Play" : "Pause"} onclick={() => void player.togglePause()}>
+        <button bind:this={playButton} class="pl-btn pl-btn--main" aria-label={player.paused ? "Play" : "Pause"} onclick={() => void player.togglePause()}>
           {#key player.paused}
             <img class="mova-gicon pop" src={player.paused ? "/brand/icons/play.png" : "/brand/icons/pause.png"} width="92" height="92" alt="" draggable="false" />
           {/key}
           <span class="mv-tag">Space</span>
         </button>
-        <button class="pl-btn" aria-label="Forward 10 seconds" onclick={() => void player.seekBy(SEEK_STEP)}>
+        <button bind:this={forwardButton} class="pl-btn" aria-label="Forward 10 seconds" onclick={() => void player.seekBy(SEEK_STEP)}>
           <img class="mova-gicon" src="/brand/icons/seek-forward.png" width="64" height="64" alt="" draggable="false" />
           <span class="mv-tag">→</span>
         </button>
@@ -266,9 +281,23 @@
   .pl-back {
     cursor: pointer;
   }
+  .pl-tracks {
+    transform-origin: 80% 100%;
+  }
   .pl-btn {
     outline: none;
     padding: 0;
+    transition:
+      transform 260ms var(--ease-spring),
+      box-shadow 200ms var(--ease-out);
+  }
+  .pl-btn:hover {
+    transform: translateY(-4px) scale(1.06);
+  }
+  .pl-btn.pl-btn:active,
+  .pl-btn:global(.is-pressed) {
+    transform: scale(0.9);
+    transition-duration: var(--duration-press);
   }
   .pl-btn:hover,
   .pl-btn:focus-visible {

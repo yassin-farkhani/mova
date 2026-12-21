@@ -24,15 +24,17 @@
   /* Menus and panels */
   --duration-panel: 440ms;
   --duration-option: 420ms;
-  --duration-close: 200ms;
 
   /* Player */
   --duration-player-in: 360ms;
   --duration-swap: 360ms;
   --duration-ripple: 600ms;
+}
 
-  /* Badges */
-  --duration-badge: 420ms;
+/* Press: options in menus sink further than buttons. */
+.mova-menu__item.mova-menu__item:active {
+  transform: scale(0.95);
+  transition-duration: var(--duration-press);
 }
 
 /* components.css already removes animations and transitions when motion is off.

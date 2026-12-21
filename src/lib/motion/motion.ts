@@ -8,6 +8,10 @@ export function motionOn(): boolean {
   return !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Durations of the two Svelte transitions; the rest are in styles/motion.css. */
+export const BADGE_MS = 420;
+export const CLOSE_MS = 200;
+
 export interface Spring {
   x: number;
   v: number;

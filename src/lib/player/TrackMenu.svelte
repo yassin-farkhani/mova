@@ -33,6 +33,9 @@
     return list;
   });
 
+  /** Items past this one rise together, so a long list never keeps the last ones waiting. */
+  const STAGGERED = 9;
+
   let menu: HTMLDivElement | undefined = $state();
   let selected = $state(0);
 
@@ -59,6 +62,7 @@
     {#if item.separated}<div class="mova-menu__sep"></div>{/if}
     <button
       class={["mova-menu__item mova-ring", { "is-selected": i === selected }]}
+      style:--order={Math.min(i, STAGGERED)}
       role="menuitemradio"
       aria-checked={item.checked}
       onclick={() => onpick(item.id)}
@@ -82,15 +86,29 @@
   .mova-menu {
     max-height: 560px;
     overflow-y: auto;
-    animation: rise var(--duration-base) var(--ease-out);
+    transform-origin: 80% 100%;
+    animation:
+      panel var(--duration-panel) var(--ease-spring),
+      appear 200ms var(--ease-out);
   }
   .mova-menu__item {
     outline: none;
+    animation: rise var(--duration-option) var(--ease-spring) calc(100ms + var(--order) * 35ms) backwards;
+  }
+  @keyframes panel {
+    from {
+      transform: translateY(24px) scale(0.94);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
   }
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(12px);
+      transform: translateY(26px) scale(0.96);
     }
   }
 </style>

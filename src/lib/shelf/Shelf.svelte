@@ -20,7 +20,7 @@
   // Two rows of posters where the selected one grows into the hero in its own
   // column and a camera follows it (design/motion.md, Shelf).
   import { onMount, tick } from "svelte";
-  import { motionOn, press, spring, SpringLoop } from "#lib/motion/motion.ts";
+  import { BADGE_MS, motionOn, press, spring, SpringLoop } from "#lib/motion/motion.ts";
   import { pushWaves } from "#lib/motion/waves.ts";
   import { cameraTarget, columnOf, neighbour, slotOf, visibleRange, type Direction } from "./slots.ts";
 
@@ -122,10 +122,9 @@
   }
 
   /** A badge that arrives while the tile is on screen; Svelte skips it when the tile itself is new. */
-  function popIn(node: Element) {
-    const style = getComputedStyle(node);
+  function popIn(_node: Element) {
     return {
-      duration: motionOn() ? parseFloat(style.getPropertyValue("--duration-badge")) : 0,
+      duration: motionOn() ? BADGE_MS : 0,
       css: (t: number) => `opacity: ${Math.min(1, t * 1.4)}; transform: scale(${t < 0.7 ? 0.4 + (t / 0.7) * 0.72 : 1.12 - ((t - 0.7) / 0.3) * 0.12})`,
     };
   }
