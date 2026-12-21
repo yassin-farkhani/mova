@@ -4,6 +4,7 @@
   import "#lib/styles/tokens.css";
   import "#lib/styles/components.css";
   import "#lib/styles/screens.css";
+  import "#lib/styles/motion.css";
   import "#lib/styles/app.css";
 
   import { onMount, type Snippet } from "svelte";

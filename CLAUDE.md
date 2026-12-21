@@ -79,6 +79,7 @@ Everything visual comes from `design/`. Read `design/README.md` and `design/comp
 - Icons: `design/brand/icons/*.png` (128 px, transparent, no baked shadow; `.mova-gicon` adds the shadow) at 32 px and above. Line icons (inline SVG, 24 px grid, 2 px round strokes, `currentColor`, see `design/components/Icon.md`) only for small UI under 32 px: window buttons, chevrons, chips, keycaps.
 - Logo: `design/brand/logo/`. The app icon is generated from `mova-mark.png` with `npx tauri icon`. The wordmark is an image, never typed text.
 - **Stage**: every screen is laid out on a 1920 × 1080 stage, scaled uniformly to fit the window (CSS `zoom` on the stage), centered, with the ambient background filling the rest. The window starts maximized; minimum 1280 × 720. Custom title bar as in Onda (`decorations: false`, window buttons in the top-right pill).
+- Motion follows `design/motion.md`; the reference is `design/motion-lab/`.
 - `<html data-theme="dark">` is the only theme for now (light comes later). Ambient motion follows `data-motion="system|on|off"`.
 - Accessibility: 4.5:1 text contrast, visible focus (the violet selection frame is the focus ring), native `<button>`/`<input>`, `aria-label` on icon-only buttons. Everything works with the mouse too: hover selects, click activates, the wheel scrolls shelves.
 - UI copy in English, sentence case.

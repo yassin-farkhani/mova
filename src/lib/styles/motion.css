@@ -1,0 +1,45 @@
+/* Curves and durations from design/motion.md. Loaded after tokens.css: where the
+   two differ, motion.md wins. Spring constants for the camera and the waves live
+   next to their code, on top of src/lib/motion/motion.ts. */
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.5, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  /* --ease-out in tokens.css already is the "out" curve. */
+  --ease-pop: var(--ease-spring);
+
+  /* Shelf */
+  --duration-tile: 460ms;
+  --duration-poster: 320ms;
+  --duration-hover: 220ms;
+  --duration-sweep: 900ms;
+  --duration-label: 380ms;
+  --duration-breathe: 2400ms;
+
+  /* Sections and dock */
+  --duration-section-out: 170ms;
+  --duration-section-in: 420ms;
+  --duration-dot: 420ms;
+  --duration-hop: 520ms;
+
+  /* Menus and panels */
+  --duration-panel: 440ms;
+  --duration-option: 420ms;
+  --duration-close: 200ms;
+
+  /* Player */
+  --duration-player-in: 360ms;
+  --duration-swap: 360ms;
+  --duration-ripple: 600ms;
+
+  /* Badges */
+  --duration-badge: 420ms;
+}
+
+/* components.css already removes animations and transitions when motion is off.
+   Under Windows' reduced motion it keeps the delays, which would still hold a
+   change back. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) .mova-root :is(*, *::before, *::after) {
+    transition-delay: 0s !important;
+  }
+}
