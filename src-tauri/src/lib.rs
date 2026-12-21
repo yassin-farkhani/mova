@@ -1,3 +1,9 @@
+pub mod db;
+pub mod error;
+pub mod library;
+#[cfg(test)]
+mod testing;
+
 use tauri::Manager;
 use tauri_plugin_window_state::StateFlags;
 

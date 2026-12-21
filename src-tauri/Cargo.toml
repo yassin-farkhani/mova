@@ -23,7 +23,8 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-libmpv = "=0.3.2"
-
+rusqlite = { version = "0.44", features = ["bundled"] }
+thiserror = "2"
 
 # https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
