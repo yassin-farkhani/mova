@@ -29,6 +29,8 @@ pub struct ProbedTrack {
     channels: Option<i64>,
     width: Option<i64>,
     height: Option<i64>,
+    fps: Option<f64>,
+    profile: Option<String>,
     is_default: bool,
     is_forced: bool,
 }
@@ -182,6 +184,8 @@ impl Prober {
                 channels: number("demux-channel-count"),
                 width: number("demux-w"),
                 height: number("demux-h"),
+                fps: get("demux-fps", "double").and_then(|v| v.as_f64()),
+                profile: text("codec-profile"),
                 is_default: flag("default"),
                 is_forced: flag("forced"),
             })
@@ -240,8 +244,8 @@ pub fn save(conn: &mut Connection, path: &str, probed: &Probed) -> Result<()> {
     {
         let mut insert = tx.prepare_cached(
             "INSERT INTO tracks (file_path, position, kind, codec, language, title, channels,
-                                 width, height, is_default, is_forced)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                                 width, height, fps, profile, is_default, is_forced)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         )?;
         for (i, track) in probed.tracks.iter().enumerate() {
             insert.execute(params![
@@ -254,6 +258,8 @@ pub fn save(conn: &mut Connection, path: &str, probed: &Probed) -> Result<()> {
                 track.channels,
                 track.width,
                 track.height,
+                track.fps,
+                track.profile,
                 track.is_default,
                 track.is_forced,
             ])?;
@@ -286,6 +292,7 @@ mod tests {
             tracks: vec![ProbedTrack {
                 kind: "video",
                 width: Some(1920),
+                fps: Some(23.976),
                 ..Default::default()
             }],
         };
@@ -296,6 +303,7 @@ mod tests {
         let saved = tracks(&conn, "Movies/A.mkv").unwrap();
         assert_eq!(saved.len(), 2);
         assert_eq!(saved[0].width, Some(1920));
+        assert_eq!(saved[0].fps, Some(23.976));
         assert_eq!(saved[1].external_path.as_deref(), Some("Movies/A.srt"));
     }
 }

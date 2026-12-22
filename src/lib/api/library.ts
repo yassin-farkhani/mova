@@ -57,6 +57,8 @@ export interface Movie extends Info {
 
 export interface Saga extends Info {
   movies: Movie[];
+  /** The owner put them in order; otherwise they go by year. */
+  customOrder: boolean;
 }
 
 export type MovieEntry = ({ kind: "movie" } & Movie) | ({ kind: "saga" } & Saga);
@@ -109,6 +111,9 @@ export interface Track {
   channels: number | null;
   width: number | null;
   height: number | null;
+  fps: number | null;
+  /** Of the codec, such as "Main 10". */
+  profile: string | null;
   default: boolean;
   forced: boolean;
   /** A subtitle file next to the video. */
@@ -135,6 +140,9 @@ export const getLibrary = () => invoke<Library>("get_library");
 export const getMovie = (key: string) => invoke<MovieEntry>("get_movie", { key });
 export const getShow = (key: string) => invoke<Show>("get_show", { key });
 export const fileTracks = (path: string) => invoke<Track[]>("file_tracks", { path });
+/** Where a video is on disk, for the player. Rejects if it is gone. */
+export const videoPath = (path: string) => invoke<string>("video_path", { path });
+
 export const searchLibrary = (text: string) => invoke<SearchHit[]>("search_library", { text });
 
 /** Reads the whole Mova folder again, or just one movie, saga or show. */

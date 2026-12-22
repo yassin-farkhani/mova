@@ -179,6 +179,8 @@ pub struct Saga {
     #[serde(flatten)]
     pub info: Info,
     pub movies: Vec<Movie>,
+    /// The owner put them in order; otherwise they go by year.
+    pub custom_order: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -248,6 +250,9 @@ pub struct Track {
     pub channels: Option<i64>,
     pub width: Option<i64>,
     pub height: Option<i64>,
+    pub fps: Option<f64>,
+    /// Of the codec, such as "Main 10".
+    pub profile: Option<String>,
     pub default: bool,
     pub forced: bool,
     pub external_path: Option<String>,
@@ -759,7 +764,14 @@ impl Snapshot {
         info.backdrop = info
             .backdrop
             .or_else(|| movies.iter().find_map(|m| m.info.backdrop.clone()));
-        Saga { info, movies }
+        let custom_order = self
+            .children(&item.key)
+            .any(|m| self.overrides.number(&m.key, Field::Order).is_some());
+        Saga {
+            info,
+            movies,
+            custom_order,
+        }
     }
 
     fn episode(&self, item: &Item, show_id: Option<i64>, season: Option<i32>) -> Episode {
@@ -925,9 +937,15 @@ fn sort_title(title: &str) -> String {
         .map_or_else(|| lower.clone(), str::to_owned)
 }
 
+pub fn has_file(conn: &Connection, path: &str) -> Result<bool> {
+    let mut statement = conn.prepare("SELECT 1 FROM files WHERE path = ?1")?;
+    Ok(statement.exists([path])?)
+}
+
 pub fn tracks(conn: &Connection, file_path: &str) -> Result<Vec<Track>> {
     let mut statement = conn.prepare(
-        "SELECT kind, codec, language, title, channels, width, height, is_default, is_forced, external_path
+        "SELECT kind, codec, language, title, channels, width, height, fps, profile,
+                is_default, is_forced, external_path
          FROM tracks WHERE file_path = ?1 ORDER BY position",
     )?;
     let found = statement
@@ -940,9 +958,11 @@ pub fn tracks(conn: &Connection, file_path: &str) -> Result<Vec<Track>> {
                 channels: r.get(4)?,
                 width: r.get(5)?,
                 height: r.get(6)?,
-                default: r.get(7)?,
-                forced: r.get(8)?,
-                external_path: r.get(9)?,
+                fps: r.get(7)?,
+                profile: r.get(8)?,
+                default: r.get(9)?,
+                forced: r.get(10)?,
+                external_path: r.get(11)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?;

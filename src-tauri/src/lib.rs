@@ -69,6 +69,7 @@ pub fn run() {
             commands::get_movie,
             commands::get_show,
             commands::file_tracks,
+            commands::video_path,
             commands::search_library,
             commands::review_list,
             commands::pick_match,

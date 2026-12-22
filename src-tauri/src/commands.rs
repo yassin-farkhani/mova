@@ -149,6 +149,21 @@ pub async fn open_mova_folder(app: AppHandle) -> Result<()> {
     .await
 }
 
+/// Where a video of the library is on disk, for the player. Fails if it is gone.
+#[tauri::command]
+pub async fn video_path(app: AppHandle, path: String) -> Result<PathBuf> {
+    run(app, move |mova| {
+        let conn = mova.db();
+        let known = library::has_file(&conn, &path)?;
+        let folder = settings::mova_folder(&conn)?.filter(|_| known);
+        match folder.map(|folder| folder.join(&path)) {
+            Some(file) if file.is_file() => Ok(file),
+            _ => Err(Error::Invalid(format!("“{path}” is not there now"))),
+        }
+    })
+    .await
+}
+
 /// Reads the whole Mova folder again, or just one movie, saga or show.
 #[tauri::command]
 pub async fn rescan(app: AppHandle, key: Option<String>) -> Result<()> {
