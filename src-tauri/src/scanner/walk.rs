@@ -86,6 +86,10 @@ pub fn split_extension(name: &str) -> Option<(&str, String)> {
     Some((stem, extension.to_lowercase()))
 }
 
+pub fn is_subtitle(name: &str) -> bool {
+    split_extension(name).is_some_and(|(_, extension)| SUBTITLES.contains(&extension.as_str()))
+}
+
 /// The language in "Movie.en.srt", as it is written.
 fn subtitle_language(rest: &str) -> Option<String> {
     rest.split(['.', '-', '_', ' '])
@@ -170,7 +174,7 @@ fn list(root: &Path, key: &str) -> Result<Listing> {
                 },
                 name,
             });
-        } else if SUBTITLES.contains(&extension.as_str()) {
+        } else if is_subtitle(&name) {
             subtitles.push((path, stem.to_owned()));
         }
     }

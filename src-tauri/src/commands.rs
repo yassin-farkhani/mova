@@ -83,7 +83,11 @@ pub async fn set_mova_folder(app: AppHandle, folder: PathBuf) -> Result<()> {
 
 #[tauri::command]
 pub async fn set_watch_folder(app: AppHandle, on: bool) -> Result<()> {
-    run(app, move |mova| settings::set_watch_folder(&mova.db(), on)).await
+    run(app, move |mova| {
+        settings::set_watch_folder(&mova.db(), on)?;
+        mova.send(Job::Watch)
+    })
+    .await
 }
 
 /// Checks the key with TMDB and stores it if it works.

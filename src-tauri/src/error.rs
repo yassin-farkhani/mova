@@ -33,6 +33,8 @@ pub enum Error {
     ImageUnreachable(String),
     #[error("An image could not be used: {0}")]
     Image(String),
+    #[error("The Mova folder cannot be watched: {0}")]
+    Watch(#[from] notify_debouncer_full::notify::Error),
     #[error("The task stopped unexpectedly")]
     Background,
 }

@@ -12,6 +12,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::probe::{self, Prober};
+use super::watch::FolderWatcher;
 use super::{enrich, store, walk};
 use crate::error::{Error, Result};
 use crate::library::Snapshot;
@@ -33,6 +34,8 @@ pub enum Job {
     ScanEntry(String),
     /// The owner edited something in one: fetch what it needs now.
     Complete(String),
+    /// The setting that watches the folder changed.
+    Watch,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -59,12 +62,14 @@ pub struct Worker {
     offline: bool,
     last_event: Instant,
     prober: Prober,
+    watcher: Option<FolderWatcher>,
 }
 
 impl Worker {
     pub fn new(app: AppHandle, conn: Connection, jobs: Receiver<Job>) -> Self {
         Self {
             prober: Prober::new(app.clone()),
+            watcher: None,
             app,
             conn,
             jobs,
@@ -118,6 +123,7 @@ impl Worker {
                 self.hurry(&key);
                 Ok(())
             }
+            Job::Watch => self.watch(),
         };
         self.note(result);
     }
@@ -142,7 +148,31 @@ impl Worker {
         Ok(Some(root))
     }
 
+    /// Starts or stops watching, by the setting and the folder there is now.
+    fn watch(&mut self) -> Result<()> {
+        let root = self.root();
+        let wanted = match &root {
+            Ok(Some(root)) if settings::watch_folder(&self.conn)? => Some(root),
+            _ => None,
+        };
+        if self.watcher.as_ref().map(|w| &w.root) == wanted {
+            return Ok(());
+        }
+        self.watcher = None;
+        if let Some(root) = wanted {
+            let app = self.app.clone();
+            let watcher = FolderWatcher::start(root, move |job| {
+                let _ = app.state::<Mova>().send(job);
+            })?;
+            self.watcher = Some(watcher);
+        }
+        Ok(())
+    }
+
     fn scan_all(&mut self) -> Result<()> {
+        // Before reading, so nothing that changes meanwhile is missed.
+        let watching = self.watch();
+        self.note(watching);
         let Some(root) = self.root()? else {
             return Ok(());
         };

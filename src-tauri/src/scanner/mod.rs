@@ -4,4 +4,5 @@ pub mod enrich;
 pub mod probe;
 pub mod store;
 pub mod walk;
+pub mod watch;
 pub mod worker;
