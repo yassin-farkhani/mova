@@ -92,3 +92,8 @@ html.is-playing .app {
   right: calc(28px - var(--bleed-x));
   top: calc(28px - var(--bleed-y));
 }
+
+/* The keycaps on top of the buttons are a setting, off by default. */
+html:not([data-keycaps]) .mv-tag {
+  display: none;
+}

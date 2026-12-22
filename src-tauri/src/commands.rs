@@ -37,6 +37,7 @@ pub struct Settings {
     watch_folder: bool,
     has_tmdb_key: bool,
     tmdb_skipped: bool,
+    show_keys: bool,
 }
 
 #[tauri::command]
@@ -48,6 +49,7 @@ pub async fn get_settings(app: AppHandle) -> Result<Settings> {
             watch_folder: settings::watch_folder(&conn)?,
             has_tmdb_key: mova.tmdb.has_key(),
             tmdb_skipped: settings::tmdb_skipped(&conn)?,
+            show_keys: settings::show_keys(&conn)?,
         })
     })
     .await
@@ -116,6 +118,11 @@ pub async fn delete_tmdb_key(app: AppHandle) -> Result<()> {
 #[tauri::command]
 pub async fn skip_tmdb_key(app: AppHandle) -> Result<()> {
     run(app, |mova| settings::set_tmdb_skipped(&mova.db(), true)).await
+}
+
+#[tauri::command]
+pub async fn set_show_keys(app: AppHandle, on: bool) -> Result<()> {
+    run(app, move |mova| settings::set_show_keys(&mova.db(), on)).await
 }
 
 /// Opens the page with the owner's TMDB keys in their browser.

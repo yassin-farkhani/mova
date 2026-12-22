@@ -9,6 +9,7 @@ use crate::error::{Error, Result};
 const MOVA_FOLDER: &str = "mova_folder";
 const WATCH_FOLDER: &str = "watch_folder";
 const TMDB_SKIPPED: &str = "tmdb_skipped";
+const SHOW_KEYS: &str = "show_keys";
 
 /// The two folders Mova reads, and the only things it ever creates there.
 pub const MOVIES: &str = "Movies";
@@ -54,6 +55,15 @@ pub fn tmdb_skipped(conn: &Connection) -> Result<bool> {
 
 pub fn set_tmdb_skipped(conn: &Connection, skipped: bool) -> Result<()> {
     set(conn, TMDB_SKIPPED, if skipped { "1" } else { "0" })
+}
+
+/// The white keycaps on top of the buttons.
+pub fn show_keys(conn: &Connection) -> Result<bool> {
+    flag(conn, SHOW_KEYS, false)
+}
+
+pub fn set_show_keys(conn: &Connection, on: bool) -> Result<()> {
+    set(conn, SHOW_KEYS, if on { "1" } else { "0" })
 }
 
 /// Checks a folder without touching it: whether `Movies` and `Shows` are there.
@@ -131,5 +141,13 @@ mod tests {
         assert!(watch_folder(&conn).unwrap());
         set_watch_folder(&conn, false).unwrap();
         assert!(!watch_folder(&conn).unwrap());
+    }
+
+    #[test]
+    fn the_keycaps_are_off_by_default() {
+        let conn = open_in_memory();
+        assert!(!show_keys(&conn).unwrap());
+        set_show_keys(&conn, true).unwrap();
+        assert!(show_keys(&conn).unwrap());
     }
 }

@@ -58,6 +58,7 @@ pub fn run() {
             commands::inspect_folder,
             commands::set_mova_folder,
             commands::set_watch_folder,
+            commands::set_show_keys,
             commands::set_tmdb_key,
             commands::check_tmdb_key,
             commands::delete_tmdb_key,

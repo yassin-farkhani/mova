@@ -2,6 +2,7 @@
   import { onMount, tick, type Snippet } from "svelte";
   import { goto, onNavigate } from "$app/navigation";
   import { navigating, page } from "$app/state";
+  import { appearance } from "#lib/library/appearance.svelte.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { motionOn } from "#lib/motion/motion.ts";
   import { turnPage } from "#lib/motion/paging.ts";
@@ -27,6 +28,8 @@
 
   /** Height of the top band that drags the window, in stage pixels. */
   const DRAG_H = 140;
+  /** Screens with their title in the corner where the others have Continue. */
+  const OWN_TITLE = ["/review", "/settings"];
   let zoom = $state(1);
   let top = $state(0);
 
@@ -44,6 +47,10 @@
   // mpv draws below the page, which turns transparent once there is a picture.
   $effect(() => {
     document.documentElement.classList.toggle("is-playing", video !== undefined && player.active);
+  });
+
+  $effect(() => {
+    document.documentElement.toggleAttribute("data-keycaps", appearance.keys);
   });
 
   /** ← and → move along the dock, ↑ goes back to the screen. */
@@ -138,7 +145,7 @@
       <div class="drag" style:height="{DRAG_H}px" data-tauri-drag-region></div>
       {@render children()}
     </div>
-    {#if back}<BackEdge {...back} />{:else if page.url.pathname !== "/review"}<ContinueEdge />{/if}
+    {#if back}<BackEdge {...back} />{:else if !OWN_TITLE.includes(page.url.pathname)}<ContinueEdge />{/if}
     <StatusPill />
     <HintPills />
     <div bind:this={dock}><NavDock /></div>
