@@ -333,4 +333,7 @@ mod tests {
         // The server is gone: this only works if nothing is asked for.
         let again = || images.cache(&conn, folder.path(), vec![poster("/a.jpg")]);
         assert!(!again().unwrap());
-        fs::re
+        fs::remove_file(&file).unwrap();
+        assert!(matches!(again(), Err(Error::ImageUnreachable(_))));
+    }
+}
