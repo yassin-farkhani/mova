@@ -27,3 +27,8 @@ Shared rules for every screen: selection moves with the arrows; on shelves, hove
 7. **Continue and Search.** Continue: a shelf of in-progress movies and next episodes, most recent first. Search (`search.html`): Ctrl+K from anywhere, FTS5 with prefix matching, results grouped as Shows, Movies and Episodes with the matched words highlighted.
 
 8. **Checkpoint.** Run the app on my real library and show me screenshots of each screen next to its mockup. Fix the differences I point out, then tag `v0.3.0`.
+
+Build the motion in from the start. Read design/motion.md and design/motion-lab/index.html before step 1.
+For the shelf layout and movement (fixed grid, hero growing in place, stretched column mate, camera, waves, bubbles), they win over the mockups and over the shelf description in this prompt.
+Follow docs/motion-prompt.md as part of each step instead of as a separate pass: animate each screen when you build it. The player's motion waits for phase 4.
+After step 2 (Movies), stop and let me try the shelf before you go on.
