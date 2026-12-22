@@ -62,6 +62,7 @@ pub fn run() {
             commands::delete_tmdb_key,
             commands::skip_tmdb_key,
             commands::open_tmdb_key_page,
+            commands::open_mova_folder,
             commands::rescan,
             commands::scan_status,
             commands::get_library,

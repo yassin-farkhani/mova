@@ -129,6 +129,24 @@ pub async fn open_tmdb_key_page(app: AppHandle) -> Result<()> {
     .await
 }
 
+/// Shows the Mova folder in Explorer, where the owner adds videos.
+#[tauri::command]
+pub async fn open_mova_folder(app: AppHandle) -> Result<()> {
+    run(app, |mova| {
+        let folder = settings::mova_folder(&mova.db())?;
+        match folder.filter(|folder| folder.is_dir()) {
+            Some(folder) => {
+                std::process::Command::new("explorer.exe")
+                    .arg(folder)
+                    .spawn()?;
+                Ok(())
+            }
+            None => Err(Error::Invalid("The Mova folder is not there now".into())),
+        }
+    })
+    .await
+}
+
 /// Reads the whole Mova folder again, or just one movie, saga or show.
 #[tauri::command]
 pub async fn rescan(app: AppHandle, key: Option<String>) -> Result<()> {

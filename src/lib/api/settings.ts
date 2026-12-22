@@ -29,6 +29,9 @@ export const inspectFolder = (folder: string) => invoke<FolderCheck>("inspect_fo
 /** Creates Movies and Shows if they are missing and remembers the folder. */
 export const setMovaFolder = (folder: string) => invoke<void>("set_mova_folder", { folder });
 
+/** Shows the Mova folder in Explorer. */
+export const openMovaFolder = () => invoke<void>("open_mova_folder");
+
 export const setWatchFolder = (on: boolean) => invoke<void>("set_watch_folder", { on });
 
 /** Checks the key with TMDB and stores it. Rejects, storing nothing, if it does not work. */
