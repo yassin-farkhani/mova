@@ -65,6 +65,13 @@ html.is-playing .app {
 .stage .mv-edge--right {
   right: calc(-48px - var(--bleed-x));
 }
+/* A scrim covers the whole window, not just the stage. */
+.stage .mv-scrim {
+  inset: calc(0px - var(--bleed-y)) calc(0px - var(--bleed-x));
+}
+.stage .mv-shelfpill {
+  top: calc(40px - var(--bleed-y));
+}
 .stage .mv-dock {
   bottom: calc(18px - var(--bleed-y));
 }
