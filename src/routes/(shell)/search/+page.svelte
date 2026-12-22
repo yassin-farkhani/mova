@@ -1,1 +1,5 @@
-<h1 class="screen-title type-display-lg">Search</h1>
+<script lang="ts">
+  import SearchPage from "#lib/pages/SearchPage.svelte";
+</script>
+
+<SearchPage />

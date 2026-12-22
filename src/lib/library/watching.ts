@@ -57,24 +57,25 @@ export const episodesOf = (show: Show): NextEpisode[] =>
 /** The episode to go on with; nothing before the show is started or once it is finished. */
 export const nextEpisode = (show: Show) => nextOf(episodesOf(show), (e) => e.episode.file);
 
-export interface InProgress {
+export type InProgress = {
   key: string;
-  kind: "movie" | "show";
   title: string;
   poster: string | null;
   playedAt: number;
-}
+} & ({ kind: "movie"; entry: Movie } | { kind: "show"; entry: Show; next: NextEpisode });
 
 /** Half-watched movies and shows with an episode to go on with, the last played first. */
 export function inProgress({ movies, shows }: Library): InProgress[] {
   const found: InProgress[] = [];
-  for (const { key, title, poster, file } of movies.flatMap(moviesOf)) {
-    if (resumePoint(file) !== undefined) found.push({ key, kind: "movie", title: title.value, poster, playedAt: lastPlayed(file) });
+  for (const movie of movies.flatMap(moviesOf)) {
+    const { key, title, poster, file } = movie;
+    if (resumePoint(file) !== undefined) found.push({ key, kind: "movie", title: title.value, poster, playedAt: lastPlayed(file), entry: movie });
   }
   for (const show of shows) {
-    if (!nextEpisode(show)) continue;
+    const next = nextEpisode(show);
+    if (!next) continue;
     const playedAt = Math.max(...episodesOf(show).map((e) => lastPlayed(e.episode.file)));
-    found.push({ key: show.key, kind: "show", title: show.title.value, poster: show.poster, playedAt });
+    found.push({ key: show.key, kind: "show", title: show.title.value, poster: show.poster, playedAt, entry: show, next });
   }
   return found.sort((a, b) => b.playedAt - a.playedAt);
 }

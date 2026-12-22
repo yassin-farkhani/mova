@@ -5,6 +5,7 @@ import type { ReviewItem } from "#lib/api/review.ts";
 import { audioFacts, episodeCode, formatLength, formatSize, movieLabel, sagaLabel, showLabel, showMeta, subtitleFacts, videoFacts, videoQuality, yearSpan } from "./describe.ts";
 import { arrangeMovies, filterCount, following, MOVIE_FILTERS, newSince } from "./movies.ts";
 import { arrangeShows, newEpisodes, seasonCount, showShare } from "./shows.ts";
+import { groupHits, moveInResults } from "./search.ts";
 import { searchName, seasonChoices, suggestNumbers } from "./review.ts";
 import { inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
 
@@ -201,6 +202,25 @@ test("review suggests free episode numbers, seasons and a name to search for", (
   assert.deepEqual(seasonChoices(harbor), [1, 2, 3]);
   assert.deepEqual(seasonChoices({ ...harbor, tmdbSeasons: [{ number: 5, episodes: 1 }] }), [1, 2, 3, 4, 5]);
   assert.equal(searchName({ movies: [], shows: [harbor] }, item), "Harbor");
+});
+
+test("search results go in groups and keep their order", () => {
+  const harbor = show("Harbor", [[null, null]]);
+  const episode = harbor.seasons[0].episodes[1];
+  const hit = (key: string, kind: "movie" | "saga" | "show" | "episode") => ({ key, kind, title: [], quote: null });
+  const found = groupHits({ movies: [], shows: [harbor] }, [hit(episode.key, "episode"), hit(harbor.key, "show"), hit("Movies/Gone", "movie")]);
+  assert.deepEqual(found.shows.map((s) => s.show.key), [harbor.key]);
+  assert.deepEqual(found.episodes.map((e) => e.episode.key), [episode.key]);
+  assert.equal(found.movies.length, 0);
+});
+
+test("arrows go through a row of tiles, then episodes two by two", () => {
+  // Three tiles (0 to 2) and three episodes (3 and 4, then 5).
+  const go = (at: number, key: string) => moveInResults(at, 3, 6, `Arrow${key}`);
+  assert.deepEqual([go(0, "Left"), go(0, "Right"), go(2, "Right"), go(1, "Up"), go(1, "Down")], [0, 1, 2, -1, 3]);
+  assert.deepEqual([go(3, "Right"), go(4, "Right"), go(4, "Left"), go(3, "Down"), go(4, "Down")], [4, 4, 3, 5, 5]);
+  assert.deepEqual([go(5, "Down"), go(5, "Right"), go(5, "Up"), go(3, "Up")], [5, 5, 3, 0]);
+  assert.equal(moveInResults(1, 0, 2, "ArrowUp"), -1);
 });
 
 test("in progress lists halfway movies, also in sagas, and started shows", () => {

@@ -34,5 +34,7 @@ export const sagasPlace = new Map<string, string>();
 /** The season and episode last chosen on each show page. */
 export const showsPages = new SvelteMap<string, { tab: string; episode?: string }>();
 
+/** Continue has one order and no filters. */
+export const continuePlace = new Place(null, null);
 export const showsPlace = new Place<ShowFilter, ShowSort>("all", "recent");
 export const moviesPlace = new Place<MovieFilter, MovieSort>("all", "recent");

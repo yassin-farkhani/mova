@@ -3,7 +3,7 @@
 import type { Episode, Movie, Saga, Season, Show, Track, VideoFile } from "#lib/api/library.ts";
 import { formatTime } from "#lib/player/format.ts";
 import { channels, codecName, languageName } from "#lib/player/tracks.ts";
-import { nextEpisode, nextMovie, resumePoint, timeLeft } from "./watching.ts";
+import { nextEpisode, nextMovie, resumePoint, timeLeft, type InProgress } from "./watching.ts";
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
@@ -157,6 +157,19 @@ export function episodeLabel(episode: Episode): Label {
     facts: join([episode.airDate && `Aired ${episode.airDate.slice(0, 4)}`, length !== undefined && formatLength(length)]),
     next: at === undefined ? undefined : `Resume from ${formatTime(at)}`,
     left: left === undefined ? undefined : `${formatLength(left)} left`,
+  };
+}
+
+/** On the Continue shelf: a movie as on its own shelf, a show by its next episode. */
+export function continueLabel(item: InProgress): Label {
+  if (item.kind === "movie") return movieLabel(item.entry);
+  const { season, episode } = item.next;
+  const label = episodeLabel(episode);
+  const length = episodeLength(episode);
+  return {
+    ...label,
+    facts: join([episodeCode(season, episode), `“${episode.title.value}”`, length !== undefined && formatLength(length)]),
+    next: label.next ?? "Next episode",
   };
 }
 
