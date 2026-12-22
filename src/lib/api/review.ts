@@ -77,6 +77,14 @@ export const setExcluded = (key: string, excluded: boolean) => invoke<void>("set
 export const numberEpisodes = (episodes: { key: string; number: number }[]) =>
   invoke<void>("number_episodes", { episodes });
 
+/** One change of the edit panel: a new value, or null to go back to the original. */
+export interface Edit {
+  key: string;
+  field: Field;
+  value: string | null;
+}
+/** Saves the changes together, all of them or none; `key` is the item the panel was opened for. */
+export const saveEdits = (key: string, edits: Edit[]) => invoke<void>("save_edits", { key, edits });
 export const setOverride = (key: string, field: Field, value: string) =>
   invoke<void>("set_override", { key, field, value });
 export const resetOverride = (key: string, field: Field) => invoke<void>("reset_override", { key, field });

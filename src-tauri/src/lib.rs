@@ -80,6 +80,7 @@ pub fn run() {
             commands::set_excluded,
             commands::number_episodes,
             commands::set_override,
+            commands::save_edits,
             commands::reset_override,
             commands::reset_overrides,
         ])

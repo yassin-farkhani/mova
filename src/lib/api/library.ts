@@ -10,6 +10,8 @@ export type Source = "folder" | "tmdb" | "edited";
 export interface Sourced<T> {
   value: T;
   source: Source;
+  /** What an edited value covers, and what resetting it brings back. */
+  original?: { value: T; source: Source };
 }
 
 export type MatchState = "auto" | "confirmed" | "review" | "none";

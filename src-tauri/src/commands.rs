@@ -8,7 +8,7 @@ use rusqlite::Connection;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
-use crate::db::{self, overrides, overrides::Field};
+use crate::db::{self, overrides, overrides::Edit, overrides::Field};
 use crate::error::{Error, Result};
 use crate::images::{ImageKind, Wanted};
 use crate::library::{self, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
@@ -327,6 +327,18 @@ pub async fn number_episodes(app: AppHandle, episodes: Vec<EpisodeNumber>) -> Re
 pub async fn set_override(app: AppHandle, key: String, field: Field, value: String) -> Result<()> {
     edit(app, key, move |conn, _, key| {
         overrides::set(conn, key, field, &value)
+    })
+    .await
+}
+
+/// Saves what changed in the edit panel. `key` is the item it was opened for.
+#[tauri::command]
+pub async fn save_edits(app: AppHandle, key: String, edits: Vec<Edit>) -> Result<()> {
+    edit(app, key, move |conn, library, _| {
+        match edits.iter().find(|e| library.item(&e.key).is_none()) {
+            Some(unknown) => Err(Error::NotFound(unknown.key.clone())),
+            None => overrides::apply(conn, &edits),
+        }
     })
     .await
 }

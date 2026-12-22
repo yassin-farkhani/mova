@@ -95,6 +95,27 @@ pub fn reset(conn: &Connection, key: &str, field: Field) -> Result<()> {
     Ok(())
 }
 
+/// One change of the edit panel: a new value, or nothing to go back to the original.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Edit {
+    pub key: String,
+    pub field: Field,
+    pub value: Option<String>,
+}
+
+/// Saves the changes of the edit panel together: all of them or none.
+pub fn apply(conn: &mut Connection, edits: &[Edit]) -> Result<()> {
+    let tx = conn.transaction()?;
+    for Edit { key, field, value } in edits {
+        match value {
+            Some(value) => set(&tx, key, *field, value)?,
+            None => reset(&tx, key, *field)?,
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 pub fn reset_all(conn: &Connection, key: &str) -> Result<()> {
     conn.execute("DELETE FROM overrides WHERE item_key = ?1", [key])?;
     Ok(())
@@ -161,6 +182,33 @@ mod tests {
                 .number("Movies/A", Field::Year),
             None
         );
+    }
+
+    #[test]
+    fn saves_several_edits_together_or_not_at_all() {
+        let mut conn = open_in_memory();
+        set(&conn, "Movies/A", Field::Year, "1999").unwrap();
+        let edit = |field, value: Option<&str>| Edit {
+            key: "Movies/A".into(),
+            field,
+            value: value.map(str::to_owned),
+        };
+        let name = |conn: &Connection| {
+            let all = Overrides::load(conn).unwrap();
+            all.text("Movies/A", Field::Name).map(str::to_owned)
+        };
+        let wrong = [
+            edit(Field::Name, Some("New")),
+            edit(Field::Year, Some("soon")),
+        ];
+        assert!(apply(&mut conn, &wrong).is_err());
+        assert_eq!(name(&conn), None);
+
+        let right = [edit(Field::Name, Some("New")), edit(Field::Year, None)];
+        apply(&mut conn, &right).unwrap();
+        assert_eq!(name(&conn).as_deref(), Some("New"));
+        let all = Overrides::load(&conn).unwrap();
+        assert_eq!(all.number("Movies/A", Field::Year), None);
     }
 
     #[test]

@@ -24,22 +24,33 @@ pub enum Source {
 pub struct Sourced<T> {
     pub value: T,
     pub source: Source,
+    /// What an edited value covers, and what resetting it brings back.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub original: Option<Original<T>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Original<T> {
+    pub value: T,
+    pub source: Source,
 }
 
 /// The owner's edit wins, then TMDB, then the folder.
 fn merge<T>(edited: Option<T>, tmdb: Option<T>, folder: T) -> Sourced<T> {
-    match (edited, tmdb) {
-        (Some(value), _) => Sourced {
-            value,
+    let (value, source) = match tmdb {
+        Some(value) => (value, Source::Tmdb),
+        None => (folder, Source::Folder),
+    };
+    match edited {
+        Some(edited) => Sourced {
+            value: edited,
             source: Source::Edited,
+            original: Some(Original { value, source }),
         },
-        (None, Some(value)) => Sourced {
+        None => Sourced {
             value,
-            source: Source::Tmdb,
-        },
-        (None, None) => Sourced {
-            value: folder,
-            source: Source::Folder,
+            source,
+            original: None,
         },
     }
 }
@@ -1101,14 +1112,16 @@ mod tests {
             folder.title,
             Sourced {
                 value: "sintel".into(),
-                source: Source::Folder
+                source: Source::Folder,
+                original: None,
             }
         );
         assert_eq!(
             folder.year,
             Sourced {
                 value: Some(2009),
-                source: Source::Folder
+                source: Source::Folder,
+                original: None,
             }
         );
         assert_eq!(folder.overview.value, None);
@@ -1124,14 +1137,16 @@ mod tests {
             tmdb.title,
             Sourced {
                 value: "Sintel".into(),
-                source: Source::Tmdb
+                source: Source::Tmdb,
+                original: None,
             }
         );
         assert_eq!(
             tmdb.year,
             Sourced {
                 value: Some(2010),
-                source: Source::Tmdb
+                source: Source::Tmdb,
+                original: None,
             }
         );
 
@@ -1141,7 +1156,11 @@ mod tests {
             edited.title,
             Sourced {
                 value: "My dragon".into(),
-                source: Source::Edited
+                source: Source::Edited,
+                original: Some(Original {
+                    value: "Sintel".into(),
+                    source: Source::Tmdb,
+                }),
             }
         );
         assert_eq!(edited.year.source, Source::Tmdb);
