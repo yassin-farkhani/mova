@@ -1,0 +1,164 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { Episode, Library, Movie, MovieEntry, Progress, Show, Track, VideoFile } from "#lib/api/library.ts";
+import { formatLength, movieLabel, sagaLabel, videoQuality, yearSpan } from "./describe.ts";
+import { arrangeMovies, filterCount, following, MOVIE_FILTERS, newSince } from "./movies.ts";
+import { inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
+
+const DAY = 24 * 60 * 60;
+const NOW = 1000 * DAY;
+
+const at = (position: number, updatedAt = 1): Progress => ({ position, duration: 6000, watched: false, updatedAt });
+const seen = (updatedAt = 1): Progress => ({ position: 5990, duration: 6000, watched: true, updatedAt });
+const file = (progress: Progress | null = null): VideoFile => ({ path: "x.mkv", size: 1, duration: 6000, progress });
+
+function movie(title: string, year: number | null = 2012, more: Partial<Movie> = {}): Movie {
+  return {
+    key: `Movies/${title}`,
+    folderName: title,
+    title: { value: title, source: "folder" },
+    originalTitle: null,
+    year: { value: year, source: "folder" },
+    overview: { value: null, source: "folder" },
+    genres: [],
+    rating: null,
+    poster: null,
+    backdrop: null,
+    tmdbId: null,
+    matchState: null,
+    addedAt: NOW - 100 * DAY,
+    runtime: null,
+    file: file(),
+    ...more,
+  };
+}
+const single = (...args: Parameters<typeof movie>): MovieEntry => ({ kind: "movie", ...movie(...args) });
+const saga = (title: string, movies: Movie[]): MovieEntry & { kind: "saga" } => ({ ...movie(title, movies[0].year.value), kind: "saga", movies });
+
+function show(title: string, seasons: (Progress | null)[][]): Show {
+  const episode = (progress: Progress | null, number: number): Episode => ({
+    key: `${title}/${number}`,
+    folderName: "",
+    number,
+    numberEnd: null,
+    title: { value: `Episode ${number}`, source: "folder" },
+    overview: { value: null, source: "folder" },
+    airDate: null,
+    runtime: null,
+    still: null,
+    file: file(progress),
+  });
+  return {
+    ...movie(title),
+    endYear: null,
+    miniseries: false,
+    loose: [],
+    seasons: seasons.map((episodes, i) => ({
+      number: i + 1,
+      title: { value: `Season ${i + 1}`, source: "folder" },
+      keys: [],
+      poster: null,
+      tmdbEpisodes: null,
+      episodes: episodes.map((progress, e) => episode(progress, e + 1)),
+    })),
+  };
+}
+const titles = (entries: { title: { value: string } }[]) => entries.map((e) => e.title.value).join(", ");
+
+test("lengths and year spans read as in the design", () => {
+  assert.equal(formatLength(12 * 60), "12 min");
+  assert.equal(formatLength(102 * 60), "1 h 42 min");
+  assert.equal(formatLength(120 * 60), "2 h");
+  assert.equal(formatLength(5), "1 min");
+  assert.equal(yearSpan([2016, null, 2013]), "2013–2016");
+  assert.equal(yearSpan([2013, 2013]), "2013");
+  assert.equal(yearSpan([null]), undefined);
+});
+
+test("video quality looks at both sides of the picture", () => {
+  const video = (width: number, height: number, codec: string) => [{ kind: "video", width, height, codec } as Track];
+  assert.equal(videoQuality(video(3840, 1714, "hevc")), "4K HEVC");
+  assert.equal(videoQuality(video(1916, 1078, "h264")), "1080p H.264");
+  assert.equal(videoQuality(video(1440, 1080, "h264")), "1080p H.264");
+  assert.equal(videoQuality(video(720, 576, "mpeg2video")), "SD MPEG-2");
+  assert.equal(videoQuality([]), undefined);
+});
+
+test("a video resumes only when it is halfway", () => {
+  assert.equal(resumePoint(file()), undefined);
+  assert.equal(resumePoint(file(seen())), undefined);
+  assert.equal(resumePoint(file(at(600))), 600);
+  assert.equal(watchedShare(file(at(600))), 10);
+});
+
+test("labels name what Enter goes on with", () => {
+  const halfway = movie("Tears of Steel", 2012, { genres: ["Science fiction", "Drama"], file: file(at(247)) });
+  assert.deepEqual(movieLabel(halfway, "4K HEVC"), {
+    facts: "2012 · Science fiction · 1 h 40 min · 4K HEVC",
+    next: "Resume from 4:07",
+    left: "1 h 36 min left",
+  });
+  assert.equal(movieLabel(movie("Mystery", null, { file: null })).facts, "Mystery");
+  const trilogy = saga("Caminandes", [movie("One", 2013, { file: file(seen()) }), movie("Two", 2014), movie("Three", 2016)]);
+  assert.deepEqual(sagaLabel(trilogy), { facts: "3 movies · 2013–2016 · 5 h", next: "Next: Two" });
+});
+
+test("the next one follows the last one played", () => {
+  assert.equal(nextMovie([movie("One"), movie("Two")]), undefined);
+  // Watched again from the start: goes on after the last played, not after the furthest.
+  const again = show("Night Harbor", [[seen(5), null], [seen(2), null]]);
+  assert.equal(nextEpisode(again)?.season.number, 1);
+  assert.equal(nextEpisode(again)?.episode.number, 2);
+  const across = nextEpisode(show("Signal", [[seen(1), seen(2)], [null]]));
+  assert.equal(across?.season.number, 2);
+  assert.equal(nextEpisode(show("Done", [[seen(1), seen(2)]])), undefined);
+  assert.equal(nextEpisode(show("Halfway", [[seen(1), at(60, 2), null]]))?.episode.number, 2);
+});
+
+test("in progress lists halfway movies, also in sagas, and started shows", () => {
+  const library: Library = {
+    movies: [
+      single("Spring", 2019, { file: file(at(60, 10)) }),
+      single("Hero", 2018, { file: file(seen(50)) }),
+      saga("Caminandes", [movie("One", 2013, { file: file(at(60, 30)) }), movie("Two", 2014)]),
+    ],
+    shows: [show("Night Harbor", [[seen(20), null]]), show("Signal", [[null]])],
+  };
+  assert.deepEqual(inProgress(library).map((i) => i.title), ["One", "Night Harbor", "Spring"]);
+});
+
+test("the first scan is not news, later arrivals are until they are started", () => {
+  const added = (days: number, progress: Progress | null = null) => ({ addedAt: NOW - days * DAY, file: file(progress) });
+  const fresh: Library = { movies: [single("A", 2000, added(1)), single("B", 2000, added(1))], shows: [] };
+  assert.equal(filterCount(fresh.movies, "new", newSince(fresh, NOW)), 0);
+
+  const grown: Library = {
+    movies: [single("Old", 2000, added(90)), single("Weeks ago", 2000, added(20)), single("Yesterday", 2000, added(1)), single("Started", 2000, added(1, at(60)))],
+    shows: [],
+  };
+  const since = newSince(grown, NOW);
+  assert.equal(titles(arrangeMovies(grown.movies, "new", "title", since)), "Yesterday");
+});
+
+test("filters count movies, and a saga stays while one of its movies fits", () => {
+  const trilogy = saga("Caminandes", [movie("One", 2013, { file: file(seen()) }), movie("Two", 2014), movie("Three", 2016)]);
+  const movies = [single("Big Buck Bunny", 2008, { file: file(seen()) }), trilogy];
+  assert.equal(filterCount(movies, "all", 0), 4);
+  assert.equal(filterCount(movies, "unwatched", 0), 2);
+  assert.equal(filterCount(movies, "sagas", 0), 1);
+  assert.equal(titles(arrangeMovies(movies, "unwatched", "title", 0)), "Caminandes");
+});
+
+test("orders fall back to the title order and use a saga's newest movie", () => {
+  const trilogy = saga("Caminandes", [movie("One", 2013), movie("Two", 2014, { addedAt: NOW })]);
+  const movies = [single("Agent 327", 2017), single("Big Buck Bunny", 2008), trilogy];
+  assert.equal(titles(arrangeMovies(movies, "all", "recent", 0)), "Caminandes, Agent 327, Big Buck Bunny");
+  assert.equal(titles(arrangeMovies(movies, "all", "year", 0)), "Agent 327, Caminandes, Big Buck Bunny");
+  assert.equal(titles(movies), "Agent 327, Big Buck Bunny, Caminandes");
+});
+
+test("F and the menu step through the filters and wrap around", () => {
+  assert.equal(following(MOVIE_FILTERS, "all").id, "new");
+  assert.equal(following(MOVIE_FILTERS, "sagas").id, "all");
+  assert.equal(following(MOVIE_FILTERS, "all", -1).id, "sagas");
+});
