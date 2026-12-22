@@ -10,6 +10,8 @@ export interface Settings {
   hasTmdbKey: boolean;
   /** The owner chose to go on without a key. */
   tmdbSkipped: boolean;
+  /** The library meter in the top-right corner. */
+  showMeter: boolean;
 }
 
 export interface FolderCheck {
@@ -33,6 +35,8 @@ export const setMovaFolder = (folder: string) => invoke<void>("set_mova_folder",
 export const openMovaFolder = () => invoke<void>("open_mova_folder");
 
 export const setWatchFolder = (on: boolean) => invoke<void>("set_watch_folder", { on });
+
+export const setShowMeter = (on: boolean) => invoke<void>("set_show_meter", { on });
 
 /** Checks the key with TMDB and stores it. Rejects, storing nothing, if it does not work. */
 export const setTmdbKey = (key: string) => invoke<void>("set_tmdb_key", { key });

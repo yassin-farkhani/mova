@@ -36,6 +36,7 @@ pub struct Settings {
     watch_folder: bool,
     has_tmdb_key: bool,
     tmdb_skipped: bool,
+    show_meter: bool,
 }
 
 #[tauri::command]
@@ -47,6 +48,7 @@ pub async fn get_settings(app: AppHandle) -> Result<Settings> {
             watch_folder: settings::watch_folder(&conn)?,
             has_tmdb_key: mova.tmdb.has_key(),
             tmdb_skipped: settings::tmdb_skipped(&conn)?,
+            show_meter: settings::show_meter(&conn)?,
         })
     })
     .await
@@ -88,6 +90,11 @@ pub async fn set_watch_folder(app: AppHandle, on: bool) -> Result<()> {
         mova.send(Job::Watch)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn set_show_meter(app: AppHandle, on: bool) -> Result<()> {
+    run(app, move |mova| settings::set_show_meter(&mova.db(), on)).await
 }
 
 /// Checks the key with TMDB and stores it if it works.

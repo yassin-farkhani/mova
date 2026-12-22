@@ -25,6 +25,8 @@
 
   /** Height of the top band that drags the window, in stage pixels. */
   const DRAG_H = 140;
+  /** Screens with their title in the corner where the others have Continue. */
+  const OWN_TITLE = ["/review", "/settings"];
   let zoom = $state(1);
   let top = $state(0);
 
@@ -135,7 +137,7 @@
       <div class="drag" style:height="{DRAG_H}px" data-tauri-drag-region></div>
       {@render children()}
     </div>
-    {#if back}<BackEdge {...back} />{:else if page.url.pathname !== "/review"}<ContinueEdge />{/if}
+    {#if back}<BackEdge {...back} />{:else if !OWN_TITLE.includes(page.url.pathname)}<ContinueEdge />{/if}
     <StatusPill />
     <HintPills />
     <div bind:this={dock}><NavDock /></div>

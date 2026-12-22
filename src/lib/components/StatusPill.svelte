@@ -1,9 +1,17 @@
+<script lang="ts" module>
+  /** Whether the pill has already come to life since Mova started. */
+  let launched = false;
+</script>
+
 <script lang="ts">
   // The top-right corner: what waits for review, the state of the library and
   // the window buttons (design/motion.md, Status).
+  import { untrack } from "svelte";
+  import { appearance } from "#lib/library/appearance.svelte.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { plural } from "#lib/library/describe.ts";
   import { moviesOf } from "#lib/library/watching.ts";
+  import { playing } from "#lib/player/playing.svelte.ts";
   import WindowButtons from "./WindowButtons.svelte";
 
   const SEGMENTS = [1, 2, 3, 4];
@@ -14,24 +22,35 @@
   const scan = $derived(library.scan);
   const filled = $derived(scan.running ? Math.ceil((scan.done / Math.max(1, scan.total)) * SEGMENTS.length) : SEGMENTS.length);
 
-  /** Counts the times the queue grew: each one rings the bell once. */
-  let rings = $state(0);
-  let before: number | undefined;
+  /** The bell rings and the meter fills up at two moments only: when Mova starts and when a
+      video is left. The rest of the time they have no animation that anything could restart. */
+  const WAKING_MS = 1000;
+  let waking = $state(false);
+  let watched = false;
   $effect(() => {
-    if (before !== undefined && waiting > before) rings++;
-    before = waiting;
+    if (playing()) {
+      watched = true;
+      return;
+    }
+    if (!library.loaded || !library.reviewLoaded || (launched && !watched)) return;
+    launched = true;
+    watched = false;
+    untrack(() => (waking = true));
+  });
+  $effect(() => {
+    if (!waking) return;
+    const timer = setTimeout(() => (waking = false), WAKING_MS);
+    return () => clearTimeout(timer);
   });
 </script>
 
-<div class="mv-edge mv-edge--right mova-glass">
+<div class={["mv-edge mv-edge--right mova-glass", { waking }]}>
   {#if waiting > 0}
     <a class="bell" href="/review" tabindex="-1" aria-label="Review matches: {waiting} need your choice">
-      {#key rings}
-        <span class={["mv-alert", { ring: rings > 0 }]}>
-          <img class="mova-gicon" src="/brand/icons/notifications.png" width="42" height="42" alt="" draggable="false" />
-          <span class="mova-badge-dot">{waiting}</span>
-        </span>
-      {/key}
+      <span class="mv-alert">
+        <img class="mova-gicon" src="/brand/icons/notifications.png" width="42" height="42" alt="" draggable="false" />
+        <span class="mova-badge-dot">{waiting}</span>
+      </span>
     </a>
     <span class="mv-tag" style="left: 26px">R</span>
   {/if}
@@ -47,11 +66,11 @@
       <span class="mv-status__sep"></span>
       {scan.problem ? "Not up to date" : "Up to date"}
     {/if}
-    <span class={["mv-meter", { "mv-meter--violet": scan.running, "is-stuck": !scan.running && scan.problem }]} aria-hidden="true">
-      {#each SEGMENTS as n (n)}
-        {#key scan.running}<i class={{ on: n <= filled }} style:animation-delay="{scan.running ? 0 : n * 60}ms"></i>{/key}
-      {/each}
-    </span>
+    {#if appearance.meter}
+      <span class={["mv-meter", { "mv-meter--violet": scan.running, "is-stuck": !scan.running && scan.problem }]} aria-hidden="true">
+        {#each SEGMENTS as n (n)}<i class={{ on: n <= filled }} style:animation-delay="{n * 60}ms"></i>{/each}
+      </span>
+    {/if}
   </span>
   <WindowButtons />
 </div>
@@ -65,11 +84,11 @@
   .bell:hover {
     transform: scale(1.12);
   }
-  .ring img {
+  .waking .mv-alert img {
     transform-origin: 50% 10%;
     animation: ring 700ms var(--ease-out);
   }
-  .ring .mova-badge-dot {
+  .waking .mova-badge-dot {
     animation: pop-in var(--duration-badge) var(--ease-spring);
   }
   @keyframes ring {
@@ -86,7 +105,7 @@
       transform: rotate(-5deg);
     }
   }
-  i.on {
+  .waking i.on {
     animation: pop-in 300ms var(--ease-spring) backwards;
   }
   .is-stuck i.on {
