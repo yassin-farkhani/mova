@@ -19,6 +19,7 @@ use crate::secrets::TmdbKey;
 use crate::settings;
 use crate::state::Mova;
 use crate::tmdb;
+use crate::updates::{self, Release};
 
 async fn run<T: Send + 'static>(
     app: AppHandle,
@@ -36,7 +37,6 @@ pub struct Settings {
     watch_folder: bool,
     has_tmdb_key: bool,
     tmdb_skipped: bool,
-    show_meter: bool,
 }
 
 #[tauri::command]
@@ -48,7 +48,6 @@ pub async fn get_settings(app: AppHandle) -> Result<Settings> {
             watch_folder: settings::watch_folder(&conn)?,
             has_tmdb_key: mova.tmdb.has_key(),
             tmdb_skipped: settings::tmdb_skipped(&conn)?,
-            show_meter: settings::show_meter(&conn)?,
         })
     })
     .await
@@ -92,11 +91,6 @@ pub async fn set_watch_folder(app: AppHandle, on: bool) -> Result<()> {
     .await
 }
 
-#[tauri::command]
-pub async fn set_show_meter(app: AppHandle, on: bool) -> Result<()> {
-    run(app, move |mova| settings::set_show_meter(&mova.db(), on)).await
-}
-
 /// Checks the key with TMDB and stores it if it works.
 #[tauri::command]
 pub async fn set_tmdb_key(app: AppHandle, key: String) -> Result<()> {
@@ -127,13 +121,37 @@ pub async fn skip_tmdb_key(app: AppHandle) -> Result<()> {
 /// Opens the page with the owner's TMDB keys in their browser.
 #[tauri::command]
 pub async fn open_tmdb_key_page(app: AppHandle) -> Result<()> {
-    run(app, |_| {
-        std::process::Command::new("rundll32.exe")
-            .args(["url.dll,FileProtocolHandler", tmdb::KEY_PAGE])
-            .spawn()?;
-        Ok(())
+    run(app, |_| open_in_browser(tmdb::KEY_PAGE)).await
+}
+
+/// Only for the addresses written in Mova itself.
+fn open_in_browser(page: &'static str) -> Result<()> {
+    std::process::Command::new("rundll32.exe")
+        .args(["url.dll,FileProtocolHandler", page])
+        .spawn()?;
+    Ok(())
+}
+
+#[derive(Serialize)]
+pub struct AppStatus {
+    version: String,
+    release: Release,
+}
+
+/// This version of Mova, and whether GitHub has a newer one.
+#[tauri::command]
+pub async fn app_status(app: AppHandle) -> Result<AppStatus> {
+    let version = app.package_info().version.to_string();
+    run(app, move |_| {
+        let release = updates::check(&version);
+        Ok(AppStatus { version, release })
     })
     .await
+}
+
+#[tauri::command]
+pub async fn open_release_page(app: AppHandle) -> Result<()> {
+    run(app, |_| open_in_browser(updates::PAGE)).await
 }
 
 /// Shows the Mova folder in Explorer, where the owner adds videos.

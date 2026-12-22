@@ -12,6 +12,7 @@ mod state;
 #[cfg(test)]
 mod testing;
 mod tmdb;
+mod updates;
 
 use scanner::worker::{Job, Worker};
 use tauri::Manager;
@@ -57,12 +58,13 @@ pub fn run() {
             commands::inspect_folder,
             commands::set_mova_folder,
             commands::set_watch_folder,
-            commands::set_show_meter,
             commands::set_tmdb_key,
             commands::check_tmdb_key,
             commands::delete_tmdb_key,
             commands::skip_tmdb_key,
             commands::open_tmdb_key_page,
+            commands::app_status,
+            commands::open_release_page,
             commands::open_mova_folder,
             commands::rescan,
             commands::scan_status,

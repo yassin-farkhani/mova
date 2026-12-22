@@ -45,7 +45,7 @@ Ask before adding any dependency that is not listed here.
 - **Edits stay in Mova**: every user edit (name, year, overview, match, images, season or episode number, saga order, "not part of the show") is an override row in the database, applied on top of what the folders and TMDB say. Resetting a field deletes its override.
 - **Identity**: every item is keyed by its path relative to the Mova folder (folder for movies-in-folders, sagas, shows and seasons; file for movies and episodes), plus size and mtime for files. Overrides use the same key so they survive rescans.
 - **Data locations**: database, settings and image cache under Tauri's app data, config and cache dirs, never next to the videos. Images load through the asset protocol, scoped to the cache dir.
-- **CSP**: a strict `security.csp` (no `csp: null`): self, Tauri IPC, the asset protocol for the image cache. TMDB is only called from Rust.
+- **CSP**: a strict `security.csp` (no `csp: null`): self, Tauri IPC, the asset protocol for the image cache. TMDB and GitHub are only called from Rust.
 
 ### Folder rules
 
@@ -130,7 +130,7 @@ Mention AI assistance in exactly two places, and nowhere else in the README:
 
 - Mova only plays files the owner already has. Never add anything that downloads, rips or streams video from any service.
 - No paid services, no special hardware.
-- No telemetry and no network calls the owner did not ask for. The only network traffic is TMDB (metadata and images).
+- No telemetry and no network calls the owner did not ask for. The only network traffic is TMDB (metadata and images) and one question to GitHub when Mova starts: whether a newer release is out. Mova says so and opens the release page; it never downloads an update by itself.
 - Secrets never go in the repo, the database, logs or the settings file.
 - libmpv is LGPL: ship its license text and a link to the source of the exact build with every release.
 - Before stating a current fact about a tool, API or service (version, limit, price, terms), check its official docs.

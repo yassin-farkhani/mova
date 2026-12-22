@@ -14,16 +14,9 @@
 .mv-mark { width: 76px; height: 76px; display: block; filter: drop-shadow(0 4px 8px rgba(6, 3, 12, 0.5)) drop-shadow(0 0 14px rgba(150, 110, 255, 0.3)); }
 .mv-edge__label { font-family: var(--font-ui); font-size: 15px; line-height: 18px; font-weight: 700; color: var(--text-muted); }
 .mv-edge__label b { display: block; font-size: 20px; line-height: 24px; color: var(--text); font-weight: 800; }
-.mv-status { display: flex; align-items: center; gap: 16px; font-family: var(--font-ui); font-size: 30px; line-height: 34px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mv-status__sep { width: 3px; height: 30px; border-radius: 2px; background: rgba(243, 240, 248, 0.75); }
-.mv-status__small { font-size: 20px; color: var(--text-muted); }
 .mv-alert { position: relative; display: inline-flex; color: var(--text-muted); }
 .mv-alert .mova-badge-dot { position: absolute; top: -10px; right: -12px; min-width: 26px; height: 26px; border-radius: 13px; font-size: 14px; }
-.mv-meter { display: inline-flex; align-items: center; gap: 3px; padding: 4px; height: 34px; border-radius: 8px; border: 2px solid rgba(243, 240, 248, 0.8); position: relative; }
-.mv-meter::after { content: ""; position: absolute; right: -7px; top: 9px; width: 4px; height: 12px; border-radius: 0 3px 3px 0; background: rgba(243, 240, 248, 0.8); }
-.mv-meter i { width: 11px; height: 100%; border-radius: 3px; background: rgba(255, 255, 255, 0.10); }
-.mv-meter i.on { background: linear-gradient(180deg, #e2ff9a 0%, var(--lime) 45%, var(--lime-deep) 100%); box-shadow: 0 0 6px rgba(182, 240, 63, 0.55); }
-.mv-meter--violet i.on { background: linear-gradient(180deg, #efe6ff 0%, var(--accent-hi) 45%, var(--accent) 100%); box-shadow: 0 0 6px var(--focus-glow); }
 .mv-winbtns { display: inline-flex; gap: 6px; margin-left: 4px; }
 .mv-winbtns .mova-winbtn { width: 30px; height: 30px; }
 .mv-winbtns .mova-icon { width: 16px; height: 16px; }

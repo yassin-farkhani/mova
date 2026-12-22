@@ -32,7 +32,7 @@
   --duration-ripple: 600ms;
 }
 
-/* Things that appear in place: badges, counts, meter segments, the current filter. */
+/* Things that appear in place: badges, counts, the current filter. */
 @keyframes pop-in {
   0% {
     opacity: 0;

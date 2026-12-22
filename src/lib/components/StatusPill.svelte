@@ -4,26 +4,30 @@
 </script>
 
 <script lang="ts">
-  // The top-right corner: what waits for review, the state of the library and
-  // the window buttons (design/motion.md, Status).
-  import { untrack } from "svelte";
-  import { appearance } from "#lib/library/appearance.svelte.ts";
+  // The top-right corner: what waits for review, the library and whether all of it
+  // has been scanned, Mova itself and whether it is the newest one, and the window
+  // buttons (design/motion.md, Status).
+  import { onMount, untrack } from "svelte";
+  import { appStatus, openReleasePage, type AppStatus } from "#lib/api/updates.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { plural } from "#lib/library/describe.ts";
   import { moviesOf } from "#lib/library/watching.ts";
+  import { notify } from "#lib/nav/notice.svelte.ts";
   import { playing } from "#lib/player/playing.svelte.ts";
+  import Icon from "./Icon.svelte";
   import WindowButtons from "./WindowButtons.svelte";
-
-  const SEGMENTS = [1, 2, 3, 4];
 
   const movies = $derived(library.all.movies.reduce((sum, entry) => sum + moviesOf(entry).length, 0));
   const shows = $derived(library.all.shows.length);
   const waiting = $derived(library.review.length);
   const scan = $derived(library.scan);
-  const filled = $derived(scan.running ? Math.ceil((scan.done / Math.max(1, scan.total)) * SEGMENTS.length) : SEGMENTS.length);
 
-  /** The bell rings and the meter fills up at two moments only: when Mova starts and when a
-      video is left. The rest of the time they have no animation that anything could restart. */
+  /** Asked once, when Mova starts. */
+  let app: AppStatus | undefined = $state.raw();
+  onMount(() => void appStatus().then((status) => (app = status), notify));
+
+  /** The bell rings at two moments only: when Mova starts and when a video is left. The rest
+      of the time it has no animation that anything could restart. */
   const WAKING_MS = 1000;
   let waking = $state(false);
   let watched = false;
@@ -54,24 +58,28 @@
     </a>
     <span class="mv-tag" style="left: 26px">R</span>
   {/if}
-  <span class="mv-status" role="status" title={scan.problem}>
+  <span class="part" role="status" title={scan.problem}>
+    <b>{plural(movies, "movie")} · {plural(shows, "show")}</b>
     {#if scan.running}
-      Scanning
-      {#if scan.total > 0}
-        <span class="mv-status__sep"></span>
-        {scan.done} <span class="mv-status__small">of {scan.total}</span>
-      {/if}
+      <small>Scanning{scan.total > 0 ? ` · ${scan.done} of ${scan.total}` : ""}</small>
+    {:else if scan.problem}
+      <small class="problem">Not everything was scanned</small>
     {:else}
-      {plural(movies, "movie")} · {plural(shows, "show")}
-      <span class="mv-status__sep"></span>
-      {scan.problem ? "Not up to date" : "Up to date"}
-    {/if}
-    {#if appearance.meter}
-      <span class={["mv-meter", { "mv-meter--violet": scan.running, "is-stuck": !scan.running && scan.problem }]} aria-hidden="true">
-        {#each SEGMENTS as n (n)}<i class={{ on: n <= filled }} style:animation-delay="{n * 60}ms"></i>{/each}
-      </span>
+      <small><span class="done"><Icon name="check" size={16} /></span>All scanned</small>
     {/if}
   </span>
+  <span class="mv-status__sep"></span>
+  {#if app?.release.kind === "newer"}
+    <button class="part" tabindex="-1" onclick={() => void openReleasePage().catch(notify)}>
+      <b class="newer">Update available</b>
+      <small>Get Mova {app.release.version}</small>
+    </button>
+  {:else}
+    <span class="part">
+      <b>{app?.release.kind === "upToDate" ? "Up to date" : "Mova"}</b>
+      <small>{!app ? "Checking for updates" : app.release.kind === "upToDate" ? `Mova ${app.version}` : `${app.version} · updates not checked`}</small>
+    </span>
+  {/if}
   <WindowButtons />
 </div>
 
@@ -105,11 +113,50 @@
       transform: rotate(-5deg);
     }
   }
-  .waking i.on {
-    animation: pop-in 300ms var(--ease-spring) backwards;
+  .part {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-family: var(--font-ui);
+    text-align: left;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
-  .is-stuck i.on {
-    background: linear-gradient(180deg, var(--orange), var(--orange-deep));
-    box-shadow: none;
+  .part b {
+    display: block;
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 700;
+  }
+  .part small {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .mv-status__sep {
+    height: 44px;
+  }
+  .done {
+    display: inline-flex;
+    color: var(--lime);
+  }
+  .part .problem {
+    color: var(--orange);
+  }
+  button.part {
+    cursor: pointer;
+    transition: filter var(--duration-fast) var(--ease-out);
+  }
+  button.part:hover {
+    filter: brightness(1.2);
+  }
+  .newer {
+    color: var(--accent-hi);
   }
 </style>

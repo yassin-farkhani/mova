@@ -4,7 +4,6 @@ import { getLibrary, onLibraryChanged, onScanProgress, scanStatus, type Library,
 import { getReviewList, onReviewChanged, type ReviewItem } from "#lib/api/review.ts";
 import { getSettings } from "#lib/api/settings.ts";
 import { notify } from "#lib/nav/notice.svelte.ts";
-import { appearance } from "./appearance.svelte.ts";
 
 /** A scan reports a change per entry; the screen follows a few times a second. */
 const RELOAD_GAP_MS = 300;
@@ -60,9 +59,7 @@ class LibraryStore {
       this.#reload();
       this.#reloadReview();
       this.scan = await scanStatus();
-      const settings = await getSettings();
-      this.folder = settings.movaFolder;
-      appearance.load(settings);
+      this.folder = (await getSettings()).movaFolder;
     }, notify);
     return () => listeners.forEach((l) => void l.then((unlisten) => unlisten()));
   }

@@ -77,9 +77,9 @@ Scrim 220 ms. Panel from scale 0.94 and 24 px lower, 440 ms spring. Quick rail f
 
 ## Status
 
-The library meter is off by default and can be turned on in Settings. While scanning, it fills segment by segment and turns green at the end.
+The corner has two parts, each with a small line below: the library ("33 movies · 6 shows", then "All scanned" or "Scanning · 3 of 12") and Mova itself ("Up to date" or "Update available", then the version). There is no meter, unlike in the mockups.
 
-The corner comes to life at two moments only: when Mova starts and when a video is left. If something needs review, the bell rings once (700 ms) and its count pops; the segments of the meter pop in one by one. Moving around, scans and edits never repeat it. New badges on the shelf pop in (420 ms).
+The corner comes to life at two moments only: when Mova starts and when a video is left. If something needs review, the bell rings once (700 ms) and its count pops. Moving around, scans and edits never repeat it. New badges on the shelf pop in (420 ms).
 
 ## Reduced motion
 
