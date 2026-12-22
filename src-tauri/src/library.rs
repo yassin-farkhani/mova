@@ -203,6 +203,7 @@ pub struct Episode {
     pub air_date: Option<String>,
     pub runtime: Option<i64>,
     pub still: Option<String>,
+    pub added_at: i64,
     pub file: Option<VideoFile>,
 }
 
@@ -800,6 +801,7 @@ impl Snapshot {
             air_date: tmdb.and_then(|t| t.air_date.clone()),
             runtime: tmdb.and_then(|t| t.runtime),
             still: self.image(ImageKind::Still, tmdb.and_then(|t| t.still_path.as_deref())),
+            added_at: item.added_at,
             file: self.files.get(&item.key).cloned(),
         }
     }

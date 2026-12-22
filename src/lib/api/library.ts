@@ -74,6 +74,8 @@ export interface Episode {
   airDate: string | null;
   runtime: number | null;
   still: string | null;
+  /** Unix seconds. */
+  addedAt: number;
   file: VideoFile | null;
 }
 
@@ -97,6 +99,9 @@ export interface Show extends Info {
   /** Videos that belong to no season yet. */
   loose: Episode[];
 }
+
+/** What a shelf holds and the edit panel opens for. */
+export type Entry = MovieEntry | ({ kind: "show" } & Show);
 
 export interface Library {
   movies: MovieEntry[];

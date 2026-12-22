@@ -1,9 +1,9 @@
 // Facts about movies and videos, worded for the screen.
 
-import type { Movie, Saga, Track, VideoFile } from "#lib/api/library.ts";
+import type { Episode, Movie, Saga, Season, Show, Track, VideoFile } from "#lib/api/library.ts";
 import { formatTime } from "#lib/player/format.ts";
 import { channels, codecName, languageName } from "#lib/player/tracks.ts";
-import { nextMovie, resumePoint, timeLeft } from "./watching.ts";
+import { nextEpisode, nextMovie, resumePoint, timeLeft } from "./watching.ts";
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
@@ -136,5 +136,59 @@ export function sagaLabel(saga: Saga): Label {
   return {
     facts: join([plural(saga.movies.length, "movie"), yearSpan(saga.movies.map((m) => m.year.value)), length > 0 && formatLength(length)]),
     next: next && `Next: ${next.title.value}`,
+  };
+}
+
+/** "S2 E5", "Special 3", "S1 E1–2"; nothing while the episode has no number. */
+export function episodeCode(season: Season | undefined, { number, numberEnd }: Episode): string | undefined {
+  if (number === null) return undefined;
+  const numbers = numberEnd === null ? String(number) : `${number}–${numberEnd}`;
+  if (season?.number === 0) return `Special ${numbers}`;
+  return season?.number ? `S${season.number} E${numbers}` : `E${numbers}`;
+}
+
+export const episodeLength = (episode: Episode): number | undefined => episode.file?.duration ?? (episode.runtime ? episode.runtime * 60 : undefined);
+
+export function episodeLabel(episode: Episode): Label {
+  const length = episodeLength(episode);
+  const at = resumePoint(episode.file);
+  const left = timeLeft(episode.file);
+  return {
+    facts: join([episode.airDate && `Aired ${episode.airDate.slice(0, 4)}`, length !== undefined && formatLength(length)]),
+    next: at === undefined ? undefined : `Resume from ${formatTime(at)}`,
+    left: left === undefined ? undefined : `${formatLength(left)} left`,
+  };
+}
+
+/** The numbered seasons; whatever there is if none is. */
+function regularSeasons({ seasons }: Show): Season[] {
+  const regular = seasons.filter((s) => s.number !== null && s.number > 0);
+  return regular.length > 0 ? regular : seasons;
+}
+
+/** Under the poster: "3 seasons" or "Miniseries". */
+export function showMeta(show: Show): string {
+  if (show.miniseries) return "Miniseries";
+  const seasons = regularSeasons(show);
+  if (seasons.length === 0) return "";
+  return seasons.every((s) => s.number === 0) ? "Specials" : plural(seasons.length, "season");
+}
+
+/** "3 seasons · 24 episodes", without the specials. */
+export function showSize(show: Show): string | undefined {
+  const episodes = regularSeasons(show).reduce((sum, s) => sum + s.episodes.length, 0);
+  return join([showMeta(show), episodes > 0 && plural(episodes, "episode")]) || undefined;
+}
+
+export const showYears = (show: Show) => yearSpan([show.year.value, show.year.value === null ? null : show.endYear]);
+
+export function showLabel(show: Show): Label {
+  const next = nextEpisode(show);
+  const left = next && timeLeft(next.episode.file);
+  const code = next && episodeCode(next.season, next.episode);
+  return {
+    facts: join([showYears(show), show.genres[0], showSize(show)]) || show.folderName,
+    next: next && `Next: ${[code, `“${next.episode.title.value}”`].filter(Boolean).join(" ")}`,
+    left: left === undefined ? undefined : `${formatLength(left)} left`,
   };
 }

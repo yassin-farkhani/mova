@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Episode, Library, Movie, MovieEntry, Progress, Show, Track, VideoFile } from "#lib/api/library.ts";
-import { audioFacts, formatLength, formatSize, movieLabel, sagaLabel, subtitleFacts, videoFacts, videoQuality, yearSpan } from "./describe.ts";
+import { audioFacts, episodeCode, formatLength, formatSize, movieLabel, sagaLabel, showLabel, showMeta, subtitleFacts, videoFacts, videoQuality, yearSpan } from "./describe.ts";
 import { arrangeMovies, filterCount, following, MOVIE_FILTERS, newSince } from "./movies.ts";
+import { arrangeShows, newEpisodes, seasonCount, showShare } from "./shows.ts";
 import { inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
 
 const DAY = 24 * 60 * 60;
@@ -46,6 +47,7 @@ function show(title: string, seasons: (Progress | null)[][]): Show {
     airDate: null,
     runtime: null,
     still: null,
+    addedAt: NOW - 100 * DAY,
     file: file(progress),
   });
   return {
@@ -147,6 +149,37 @@ test("the next one follows the last one played", () => {
   assert.equal(across?.season.number, 2);
   assert.equal(nextEpisode(show("Done", [[seen(1), seen(2)]])), undefined);
   assert.equal(nextEpisode(show("Halfway", [[seen(1), at(60, 2), null]]))?.episode.number, 2);
+});
+
+test("a show counts its seasons and names the next episode", () => {
+  const watching = show("Harbor", [[seen(1), at(1500, 2)], [null, null]]);
+  watching.seasons.push({ ...watching.seasons[1], number: 0, title: { value: "Specials", source: "folder" } });
+  assert.equal(showMeta(watching), "2 seasons");
+  assert.equal(showMeta({ ...watching, seasons: [...watching.seasons, { ...watching.seasons[1], number: null }] }), "2 seasons");
+  assert.equal(showMeta({ ...show("Field", [[null]]), miniseries: true }), "Miniseries");
+  assert.deepEqual(showLabel(watching), { facts: "2012 · 2 seasons · 4 episodes", next: "Next: S1 E2 “Episode 2”", left: "1 h 15 min left" });
+  // One and a quarter of four; the specials do not count.
+  assert.equal(showShare(watching), 31.25);
+  assert.equal(showShare(show("New", [[null]])), undefined);
+  assert.equal(seasonCount(watching.seasons[0]), "1 of 2");
+  assert.equal(seasonCount(watching.seasons[1]), "2");
+  const special = watching.seasons[2].episodes[0];
+  assert.equal(episodeCode(watching.seasons[2], special), "Special 1");
+  assert.equal(episodeCode(watching.seasons[0], { ...special, numberEnd: 2 }), "S1 E1–2");
+  assert.equal(episodeCode(undefined, { ...special, number: null }), undefined);
+});
+
+test("shows filter by what is being watched and move up with new episodes", () => {
+  const watching = show("A", [[seen(1), null]]);
+  const done = show("B", [[seen(1)]]);
+  const fresh = show("C", [[null, null]]);
+  fresh.seasons[0].episodes[1].addedAt = NOW - DAY;
+  const shows = [watching, done, fresh];
+  assert.equal(titles(arrangeShows(shows, "watching", "title")), "A");
+  assert.equal(titles(arrangeShows(shows, "unwatched", "title")), "C");
+  assert.equal(titles(arrangeShows(shows, "all", "recent")), "C, A, B");
+  assert.equal(newEpisodes(fresh, NOW - 2 * DAY), 1);
+  assert.equal(newEpisodes(watching, NOW - 2 * DAY), 0);
 });
 
 test("in progress lists halfway movies, also in sagas, and started shows", () => {

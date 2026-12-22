@@ -1,9 +1,11 @@
 // Where the owner was on each shelf, kept while Mova is open, so coming back
 // to a section or from a page lands on the same title.
 
+import { SvelteMap } from "svelte/reactivity";
 import type { MovieFilter, MovieSort } from "./movies.ts";
+import type { ShowFilter, ShowSort } from "./shows.ts";
 
-class Place<Filter, Sort> {
+export class Place<Filter, Sort> {
   filter: Filter;
   sort: Sort;
   #key: string | undefined = $state();
@@ -29,4 +31,8 @@ class Place<Filter, Sort> {
 /** The movie last selected on each saga page. */
 export const sagasPlace = new Map<string, string>();
 
+/** The season and episode last chosen on each show page. */
+export const showsPages = new SvelteMap<string, { tab: string; episode?: string }>();
+
+export const showsPlace = new Place<ShowFilter, ShowSort>("all", "recent");
 export const moviesPlace = new Place<MovieFilter, MovieSort>("all", "recent");
