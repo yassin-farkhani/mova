@@ -30,7 +30,8 @@ export interface TrackLists {
 
 const languages = new Intl.DisplayNames(["en"], { type: "language" });
 
-function languageName(code: string | undefined): string | undefined {
+/** "English" from "eng" or "en". */
+export function languageName(code: string | null | undefined): string | undefined {
   if (!code) return undefined;
   try {
     return languages.of(code) ?? code;
@@ -39,9 +40,10 @@ function languageName(code: string | undefined): string | undefined {
   }
 }
 
-function channels(count: number | undefined): string | undefined {
+export function channels(count: number | null | undefined): string | undefined {
   switch (count) {
     case undefined:
+    case null:
       return undefined;
     case 1:
       return "Mono";
@@ -68,7 +70,7 @@ const CODECS: Record<string, string> = {
   truehd: "TrueHD",
 };
 
-function codecName(codec: string | undefined): string | undefined {
+export function codecName(codec: string | null | undefined): string | undefined {
   if (!codec) return undefined;
   return CODECS[codec] ?? codec.toUpperCase();
 }

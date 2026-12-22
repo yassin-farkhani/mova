@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Episode, Library, Movie, MovieEntry, Progress, Show, Track, VideoFile } from "#lib/api/library.ts";
-import { formatLength, movieLabel, sagaLabel, videoQuality, yearSpan } from "./describe.ts";
+import { audioFacts, formatLength, formatSize, movieLabel, sagaLabel, subtitleFacts, videoFacts, videoQuality, yearSpan } from "./describe.ts";
 import { arrangeMovies, filterCount, following, MOVIE_FILTERS, newSince } from "./movies.ts";
 import { inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
 
@@ -33,7 +33,7 @@ function movie(title: string, year: number | null = 2012, more: Partial<Movie> =
   };
 }
 const single = (...args: Parameters<typeof movie>): MovieEntry => ({ kind: "movie", ...movie(...args) });
-const saga = (title: string, movies: Movie[]): MovieEntry & { kind: "saga" } => ({ ...movie(title, movies[0].year.value), kind: "saga", movies });
+const saga = (title: string, movies: Movie[]): MovieEntry & { kind: "saga" } => ({ ...movie(title, movies[0].year.value), kind: "saga", movies, customOrder: false });
 
 function show(title: string, seasons: (Progress | null)[][]): Show {
   const episode = (progress: Progress | null, number: number): Episode => ({
@@ -82,6 +82,40 @@ test("video quality looks at both sides of the picture", () => {
   assert.equal(videoQuality(video(1440, 1080, "h264")), "1080p H.264");
   assert.equal(videoQuality(video(720, 576, "mpeg2video")), "SD MPEG-2");
   assert.equal(videoQuality([]), undefined);
+});
+
+test("the cards of a movie page name what is in the file", () => {
+  const track = (kind: Track["kind"], more: Partial<Track>): Track => ({
+    kind,
+    codec: null,
+    language: null,
+    title: null,
+    channels: null,
+    width: null,
+    height: null,
+    fps: null,
+    profile: null,
+    default: false,
+    forced: false,
+    externalPath: null,
+    ...more,
+  });
+  const tracks = [
+    track("video", { width: 3840, height: 1714, codec: "hevc", profile: "Main 10", fps: 23.976 }),
+    track("audio", { language: "eng", title: "Commentary", channels: 2 }),
+    track("audio", { language: "eng", codec: "ac3", channels: 6, default: true }),
+    track("audio", { language: "spa", channels: 2 }),
+    track("subtitle", { language: "eng" }),
+    track("subtitle", { language: "eng", title: "SDH" }),
+    track("subtitle", { language: "spa", externalPath: "Movies/A/A.es.srt" }),
+  ];
+  assert.deepEqual(videoFacts(tracks), { main: "3840 × 1714 · HEVC 10-bit", more: "23.98 fps" });
+  assert.equal(videoFacts([track("video", { fps: 25.0001 })]).more, "25 fps");
+  assert.deepEqual(audioFacts(tracks), { main: "English · AC3 5.1", more: "Commentary · Spanish Stereo" });
+  assert.deepEqual(subtitleFacts(tracks), { main: "English · English (SDH)", more: "Spanish · from .srt next to the file" });
+  assert.deepEqual(subtitleFacts([]), { main: "None", more: undefined });
+  assert.equal(formatSize(6.3 * 1024 ** 3), "6.3 GB");
+  assert.equal(formatSize(700 * 1024 ** 2), "700 MB");
 });
 
 test("a video resumes only when it is halfway", () => {

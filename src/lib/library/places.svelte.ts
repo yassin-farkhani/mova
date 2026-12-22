@@ -26,4 +26,7 @@ class Place<Filter, Sort> {
   }
 }
 
+/** The movie last selected on each saga page. */
+export const sagasPlace = new Map<string, string>();
+
 export const moviesPlace = new Place<MovieFilter, MovieSort>("all", "recent");
