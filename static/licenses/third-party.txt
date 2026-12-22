@@ -1,0 +1,30 @@
+Mova uses the work of others. Thank you.
+
+libmpv (lib\libmpv-2.dll), with FFmpeg and other libraries inside
+  License: GNU LGPL 2.1 or later (lgpl-2.1.txt)
+  This exact build, unchanged: https://github.com/zhongfly/mpv-winbuild/releases/tag/2026-12-19-af46702b05
+    mpv-dev-lgpl-x86_64-20261219-git-af46702b05.7z
+  Its source: https://github.com/mpv-player/mpv/tree/af46702b05
+  SHA-256: CF0C240D16CB0C0761C700E9F1BA0A93F0722B77E2241B6521C1CD625665D069
+
+libmpv-wrapper 0.1.1 (lib\libmpv-wrapper.dll)
+  License: GNU LGPL 2.1 (lgpl-2.1.txt)
+  Source: https://github.com/nini22P/libmpv-wrapper/tree/v0.1.1
+  SHA-256: 0D5ADEAD5F175C55E0790A80924EC0A2636F72E3675C79A6D9D9568B2ED2384A
+
+You can replace both files with versions of your own.
+
+tauri-plugin-libmpv 0.3.2
+  License: Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/
+  Source: https://github.com/nini22P/tauri-plugin-libmpv
+
+Exo 2
+  License: SIL Open Font License 1.1 (ofl-1.1.txt)
+  Source: https://github.com/googlefonts/Exo-2.0
+
+The Movie Database (TMDB)
+  This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+Mova is built with Tauri, Svelte, SQLite and many smaller libraries under
+permissive licenses. The exact list is in package-lock.json and
+src-tauri/Cargo.lock: https://github.com/yassin-farkhani/mova

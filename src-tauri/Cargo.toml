@@ -1,6 +1,6 @@
 [package]
 name = "mova"
-version = "0.3.0"
+version = "1.0.0"
 description = "A personal movie and show library for Windows"
 authors = ["Yassin Farkhani"]
 license = "MIT"

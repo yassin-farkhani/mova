@@ -8,9 +8,10 @@
   let { onclose }: { onclose: () => void } = $props();
 
   const LICENSES = [
-    { name: "libmpv", file: "lgpl-2.1.txt", about: "Plays the videos, with FFmpeg inside. Mova uses it unchanged, as a file of its own that you can replace: lib\\libmpv-2.dll." },
+    { name: "libmpv", file: "lgpl-2.1.txt", about: "Plays the videos, with FFmpeg inside. Mova uses it unchanged, as a file of its own that you can replace." },
     { name: "Exo 2", file: "ofl-1.1.txt", about: "The font, by Natanael Gama and the Exo 2 project authors." },
     { name: "Mova", file: "mova.txt", about: "Mova itself, by Yassin Farkhani." },
+    { name: "All", file: "third-party.txt", about: "What else is inside, with where it comes from. The same files are in the folder where Mova is installed." },
   ];
   const SCROLL_STEP = 90;
 

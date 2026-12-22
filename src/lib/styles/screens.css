@@ -250,7 +250,7 @@
 .sg-item .mova-poster__frame { width: 196px; height: 294px; }
 .sg-item.is-selected { width: 226px; margin-top: -24px; }
 .sg-item.is-selected .mova-poster__frame { width: 226px; height: 339px; }
-.sg-order { position: absolute; left: -10px; top: -12px; z-index: 4; width: 46px; height: 46px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 24px; font-weight: 900; font-style: italic; color: #fff; background: linear-gradient(180deg, var(--rose), var(--rose-deep)); box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.sg-order { position: absolute; left: -10px; top: -12px; z-index: 4; width: 46px; height: 46px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 24px; font-weight: 900; font-style: italic; color: var(--on-rose); background: linear-gradient(180deg, var(--rose), var(--rose-deep)); box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 .sg-item .mv-name { position: relative; z-index: 3; margin-top: 18px; }
 .sg-item.is-selected .mv-name span { color: #fff; font-weight: 700; }
 .sg-check { position: absolute; right: 8px; top: 8px; z-index: 4; width: 40px; height: 40px; }
