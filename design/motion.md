@@ -42,10 +42,10 @@ Two rows, filled column by column (item `i` is in column `floor(i / 2)`, row `i 
 
 Two wide, low sine waves behind the shelf. One crest per 1920 px, amplitude 24 and 17, with a very small second harmonic (0.06 and 0.05).
 
-- They move **only sideways**, and only when a tile is selected or the section changes. No vertical motion and no overshoot.
+- They move **only sideways**. On their own they drift slowly all the time, one period in 64 s (back) and 42 s (front), linear. Selecting a tile or changing the section adds a quick push on top. No vertical motion and no overshoot.
 - Each selection pushes them against the direction of travel: `min(620, 240 + 60 * columns moved)` px, times 1 for the back wave and 1.7 for the front one. A section change counts as 5 columns.
-- `k` 9 (back) and 12 (front), `z` 1. They glide to rest in about 2 s. Repeated selections add up.
-- Transform only: each wave is two periods wide and its offset wraps at 1920.
+- `k` 9 (back) and 12 (front), `z` 1. The push glides to rest in about 2 s. Repeated selections add up.
+- Transform only: each wave is three periods wide, and drift and push both wrap at 1920.
 
 ## Bubbles
 

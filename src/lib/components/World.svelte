@@ -2,7 +2,7 @@
   // The ambient background behind every screen but the player
   // (design/components/World.md, moving as in design/motion.md).
   import { onMount } from "svelte";
-  import { attachWaves, HEIGHT, PERIOD, wavePath, WAVES } from "#lib/motion/waves.ts";
+  import { attachWaves, DRAWN, HEIGHT, wavePath, WAVES } from "#lib/motion/waves.ts";
 
   let { ambient }: { ambient?: "saga" | "calm" | "setup" } = $props();
 
@@ -41,7 +41,7 @@
   const paths = WAVES.map(wavePath);
   const waves: SVGSVGElement[] = $state([]);
   onMount(() =>
-    attachWaves((offsets) => offsets.forEach((x, i) => (waves[i].style.transform = `translateX(${(-100 * x) / (PERIOD * 2)}%)`))),
+    attachWaves((offsets) => offsets.forEach((x, i) => (waves[i].style.transform = `translateX(${(-100 * x) / DRAWN}%)`))),
   );
 </script>
 
@@ -50,7 +50,7 @@
   <span class="mova-world__pool" style="left: 62%; top: 30%; width: 760px; height: 760px"></span>
   <div class="mova-world__waves">
     {#each paths as path, i (i)}
-      <svg bind:this={waves[i]} viewBox="0 0 {PERIOD * 2} {HEIGHT}" preserveAspectRatio="none">
+      <svg bind:this={waves[i]} viewBox="0 0 {DRAWN} {HEIGHT}" preserveAspectRatio="none" style:--drift="{WAVES[i].drift}s">
         <defs>
           <linearGradient id="wave-{i}" x1="0" y1="0" x2="0" y2="1">
             {#if i === 0}
@@ -85,7 +85,7 @@
 </div>
 
 <style>
-  /* At rest only the bubbles move. */
+  /* At rest only the waves, slowly, and the bubbles move. */
   .mova-world__pool {
     animation: none;
   }
@@ -95,14 +95,25 @@
     overflow: hidden;
     animation: none;
   }
-  /* Two periods wide, and never narrower than twice the window. */
+  /* Three periods wide, and a period never narrower than the window. */
   .mova-world__waves svg {
     position: absolute;
     left: 0;
     top: 0;
-    width: max(3840px, 200%);
+    width: max(5760px, 300%);
     height: 100%;
-    will-change: transform;
+    will-change: transform, translate;
+    /* `translate`, because the pushes own `transform`: the two add up. */
+    animation: drift var(--drift) linear infinite;
+  }
+  /* One period, so the end looks like the start. */
+  @keyframes drift {
+    from {
+      translate: 0;
+    }
+    to {
+      translate: calc(-100% / 3);
+    }
   }
 
   /* Without its animation (motion off) the guest stays invisible. */
