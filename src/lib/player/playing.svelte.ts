@@ -24,8 +24,9 @@ export const upNext = () => next;
 async function open(path: string, back: string, start?: number) {
   const video = videoAt(library.all, path) ?? { path, title: "", owner: path };
   const { file, choice } = await startPlayback(path, video.owner);
+  const opening = player.open(file, choice, start);
   current = { ...video, back };
-  await player.open(file, choice, start);
+  await opening;
 }
 
 /** Starts a video of the library, unless one is playing. */
@@ -39,8 +40,12 @@ export async function play(path: string, back: string, start?: number) {
   }
 }
 
+/** The end of a video and a key can ask for the next one together. */
+let moving = false;
+
 export async function playNext() {
-  if (!current || !next) return;
+  if (!current || !next || moving) return;
+  moving = true;
   const { owner, back } = current;
   try {
     await open(next.path, back);
@@ -50,6 +55,8 @@ export async function playNext() {
   } catch (error) {
     await leavePlayer();
     notify(error);
+  } finally {
+    moving = false;
   }
 }
 

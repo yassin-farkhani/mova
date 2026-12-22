@@ -23,5 +23,7 @@ export const MPV_OPTIONS: Record<string, string | number | boolean> = {
 /** Seconds moved by ← and →, and with Shift. */
 export const SEEK_STEP = 10;
 export const SEEK_STEP_LONG = 60;
+/** The next video is announced this many seconds before the end of the one that plays. */
+export const COUNTDOWN = 10;
 /** Volume moved by ↑ and ↓, in percent. */
 export const VOLUME_STEP = 5;

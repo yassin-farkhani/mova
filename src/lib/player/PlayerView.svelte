@@ -12,11 +12,12 @@
   import { player } from "./player.svelte.ts";
   import { pickAudio, pickSubtitle } from "./playing.svelte.ts";
   import { formatTime } from "./format.ts";
-  import { SEEK_STEP, SEEK_STEP_LONG } from "./options.ts";
+  import { COUNTDOWN, SEEK_STEP, SEEK_STEP_LONG } from "./options.ts";
   import SeekBar from "./SeekBar.svelte";
   import type { NextVideo } from "#lib/library/videos.ts";
   import TrackMenu from "./TrackMenu.svelte";
   import { speedItems, trackItems } from "./tracks.ts";
+  import UpNext from "./UpNext.svelte";
 
   let {
     title,
@@ -49,6 +50,18 @@
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
   let volumeShown = $state(false);
   let volumeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Real seconds, whatever the speed. */
+  const left = $derived(Math.max(0, player.duration - player.position) / player.speed);
+  const ending = $derived(player.active && player.duration > 0 && (left <= COUNTDOWN || player.ended));
+  /** The owner wants to see this one to its last picture. */
+  let staying = $state(false);
+  const announced = $derived(next !== undefined && ending && !staying);
+  $effect(() => {
+    // Going back, or on to another video, asks again.
+    if (!ending) staying = false;
+    else if (player.ended && announced) onnext();
+  });
 
   const visible = $derived(awake || player.paused || menu !== null);
 
@@ -131,8 +144,13 @@
       case "n":
         if (next) onnext();
         break;
+      case "Enter":
+        if (announced && !menu) onnext();
+        else handled = false;
+        break;
       case "Escape":
         if (menu) menu = null;
+        else if (announced) staying = true;
         else if (fullscreen) void setFullscreen(false);
         else onexit();
         break;
@@ -212,6 +230,10 @@
           {/if}
         {/key}
       </div>
+    {/if}
+
+    {#if next && announced && !menu}
+      <UpNext {next} {left} share={Math.min(1, left / COUNTDOWN)} onplay={onnext} onstay={() => (staying = true)} />
     {/if}
 
     <div class="pl-bar bottom">

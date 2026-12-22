@@ -235,14 +235,6 @@
 .pl-vol .mova-seek { width: 130px; }
 .pl-sp { flex: 1; }
 .pl-next { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 20px; border-radius: 23px; font-family: var(--font-ui); font-size: 16px; font-weight: 800; color: var(--text); background: rgba(28, 24, 38, 0.86); border: 1px solid rgba(255, 255, 255, 0.16); }
-.pl-keys { position: absolute; right: 96px; bottom: 290px; z-index: 3; display: flex; gap: 18px; padding: 10px 20px; border-radius: 22px; background: rgba(22, 19, 30, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); font-family: var(--font-ui); font-size: 15px; font-weight: 700; color: var(--on-video-muted, #cfc6e2); }
-.pl-keys .mova-key { margin-right: 6px; }
-.pl-upnext { position: absolute; right: 96px; bottom: 300px; z-index: 4; width: 520px; display: flex; gap: 20px; padding: 18px; border-radius: 28px; background: rgba(24, 21, 32, 0.94); border: 2px solid rgba(214, 195, 255, 0.7); box-shadow: 0 0 0 4px rgba(185, 155, 255, 0.3), 0 0 30px rgba(150, 110, 255, 0.45), 0 20px 40px rgba(0, 0, 0, 0.6); }
-.pl-upnext img { width: 220px; height: 124px; object-fit: cover; border-radius: 16px; display: block; }
-.pl-upnext small { display: block; font-family: var(--font-ui); font-size: 15px; font-weight: 800; color: var(--accent-hi); }
-.pl-upnext b { display: block; margin: 4px 0 10px; font-family: var(--font-display); font-size: 26px; line-height: 30px; font-weight: 800; font-style: italic; color: #fff; }
-.pl-count { display: flex; align-items: center; gap: 12px; font-family: var(--font-ui); font-size: 15px; font-weight: 700; color: var(--text); }
-.pl-count .mova-meter { flex: 1; height: 8px; }
 .pl-tracks { position: absolute; right: 96px; bottom: 176px; z-index: 4; display: flex; gap: 16px; }
 .pl-tracks .mova-menu { width: 380px; }
 

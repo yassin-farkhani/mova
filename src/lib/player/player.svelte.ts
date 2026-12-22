@@ -166,14 +166,15 @@ class Player {
 
   /** Opens a file with the tracks chosen before, optionally at a saved position in seconds. */
   async open(path: string, choice: TrackChoice, start?: number) {
-    await this.start();
+    // Before anything is awaited, so nothing of the last video shows with this one.
     this.failed = this.ended = this.#fileLoaded = false;
     this.tracks = { audio: [], subs: [] };
     this.#choice = choice;
+    this.position = this.#rawPosition = start ?? 0;
+    await this.start();
     const args: (string | number)[] = [path];
     if (start && start > 0) args.push("replace", -1, `start=${start}`);
     await command("loadfile", args);
-    this.position = this.#rawPosition = start ?? 0;
     await setProperty("pause", false);
   }
 
