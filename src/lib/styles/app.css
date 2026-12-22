@@ -68,6 +68,15 @@ html.is-playing .app {
 .stage .mv-dock {
   bottom: calc(18px - var(--bleed-y));
 }
+.stage .mv-hints {
+  bottom: calc(22px - var(--bleed-y));
+}
+.stage .mv-hints--left {
+  left: calc(-40px - var(--bleed-x));
+}
+.stage .mv-hints--right {
+  right: calc(-40px - var(--bleed-x));
+}
 .stage .pl-head {
   left: calc(56px - var(--bleed-x));
   top: calc(40px - var(--bleed-y));
