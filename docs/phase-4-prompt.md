@@ -16,7 +16,7 @@ How we work: same as before. One step at a time; checks clean, commit, **go on w
 
 3. **Up next.** For episodes, near the end show the Up next card with the 10 s countdown (Enter plays now, Esc stays); at the end of a season it moves to the next season. For sagas, offer the next movie the same way.
 
-4. **Settings.** `settings.html`: Library (Mova folder, rescan, watch the folder, skip samples and extras, review matches, edits made in Mova with a list and reset), Playback (hardware decoding, seek step, auto-play next, up-next countdown), Languages (audio and subtitle preferences, subtitles on or off by default), Appearance (ambient animations: system, on, off), TMDB (key status, replace key, clear image cache), About (version, licenses for libmpv, Exo 2 and the TMDB attribution text).
+4. **Settings.** `settings.html`: Library (Mova folder, rescan, watch the folder, skip samples and extras, review matches, edits made in Mova with a list and reset), Playback (hardware decoding, seek step, auto-play next, up-next countdown), Languages (audio and subtitle preferences, subtitles on or off by default), Appearance (animations: on by default, off, or follow Windows), TMDB (key status, replace key, clear image cache), About (version, licenses for libmpv, Exo 2 and the TMDB attribution text).
 
 5. **Polish.** Empty states (no movies, no shows, no results) with the large glossy icons, errors in plain words (missing file, TMDB unreachable, key rejected), loading states, `data-motion` respected, focus visible everywhere, contrast checked. Performance: the library opens fast with 1000 items, shelves scroll smoothly, no blur on large areas.
 

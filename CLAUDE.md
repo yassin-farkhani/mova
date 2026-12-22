@@ -80,7 +80,7 @@ Everything visual comes from `design/`. Read `design/README.md` and `design/comp
 - Logo: `design/brand/logo/`. The app icon is generated from `mova-mark.png` with `npx tauri icon`. The wordmark is an image, never typed text.
 - **Stage**: every screen is laid out on a 1920 × 1080 stage, scaled uniformly to fit the window (CSS `zoom` on the stage), centered, with the ambient background filling the rest. Window chrome (title, top pills, corner hints, dock) is pinned to the window's edges with the stage's `--bleed-x` and `--bleed-y`, so it stays in place at any window shape. The window starts maximized; minimum 1280 × 720. Custom title bar as in Onda (`decorations: false`, window buttons in the top-right pill).
 - Motion follows `design/motion.md`; the reference is `design/motion-lab/`.
-- `<html data-theme="dark">` is the only theme for now (light comes later). Ambient motion follows `data-motion="system|on|off"`.
+- `<html data-theme="dark">` is the only theme for now (light comes later). Motion follows `data-motion="on|off|system"`: on by default, whatever Windows says; "system" follows Windows' animation setting.
 - Accessibility: 4.5:1 text contrast, visible focus (the violet selection frame is the focus ring), native `<button>`/`<input>`, `aria-label` on icon-only buttons. Everything works with the mouse too: hovering a movie or show tile only highlights it, a click selects it and a click on the selected tile opens it; in menus and the dock, hover selects and click activates. The wheel scrolls shelves.
 - UI copy in English, sentence case.
 

@@ -108,7 +108,7 @@ One family, **Exo 2** (SIL Open Font License 1.1), bundled as two variable woff2
 | Ambient | Light pools drift, waves sway, bubbles float up and fade | `duration-drift` and per-bubble 13–25 s, `ease-drift` |
 
 - Transform and opacity only. Never animate blur, shadows on large areas or layout.
-- Settings › Appearance › Animations: Follow Windows (default), Always on, Off; plus "Ambient animations" on its own. `data-motion="system|on|off"` on `<html>`.
+- Settings › Appearance › Animations: On (default), Off, Follow Windows; plus "Ambient animations" on its own. `data-motion="on|off|system"` on `<html>`.
 
 ## Player
 

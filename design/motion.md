@@ -81,4 +81,4 @@ While scanning, the meter fills segment by segment and turns green at the end. I
 
 ## Reduced motion
 
-`data-motion="off"`, or `system` with Windows animations turned off: every change is instant, waves and bubbles are still, and there are no guests. Selection stays fully visible.
+Motion is on by default (`data-motion="on"`), even when Windows has its animations off; Settings can turn it off or make it follow Windows. With `data-motion="off"`, or `system` with Windows animations turned off: every change is instant, waves and bubbles are still, and there are no guests. Selection stays fully visible.
