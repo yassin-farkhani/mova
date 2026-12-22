@@ -495,10 +495,6 @@ impl Snapshot {
         self.items.iter().filter(|i| i.parent.is_none())
     }
 
-    pub fn items(&self) -> &[Item] {
-        &self.items
-    }
-
     /// The match of a movie or show. A saga has none, but a folder that grew from
     /// one video to several can still have the row it had as a movie.
     pub fn match_of(&self, item: &Item) -> Option<&Match> {

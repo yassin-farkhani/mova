@@ -48,3 +48,15 @@ The icons are a set of 35 glossy PNGs made for Mova (128 px, transparent). They 
 ## A custom title bar
 
 As in Onda: `decorations: false`, with minimize, maximize and close in the top-right glass pill and the empty space around it as the drag area. The cost is Windows 11 Snap Layouts on the maximize button.
+
+## Duration and tracks read by libmpv
+
+Mova needs the length and the tracks of every file. libmpv already reads both, so a second, invisible instance opens each file once, without video or sound, instead of adding a parser. The result is kept until the file's size or date changes.
+
+## One background thread for the library
+
+Scanning, matching, images and probing run one after another on one thread with its own database connection. It reads all folders first, so the library shows up in seconds, and then completes the entries one by one. What the owner edits goes to the front of the queue.
+
+## When a TMDB match is applied without asking
+
+The name has to be the same (ignoring case, accents, punctuation and a leading article) and the year equal or one apart. A second title with the same name sends it to review, unless it has fifty times fewer votes. When the year fits but the name does not, Mova asks TMDB for the title's other names, so folders in another language also match. Everything else waits in the review queue with up to five candidates.
