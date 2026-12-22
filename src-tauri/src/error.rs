@@ -17,6 +17,8 @@ pub enum Error {
     NoAppFolder,
     #[error("Windows Credential Manager failed: {0}")]
     Credentials(#[from] keyring::Error),
+    #[error("The video could not be read: {0}")]
+    Player(String),
     #[error("There is no TMDB key yet")]
     NoTmdbKey,
     #[error("TMDB does not accept this key")]

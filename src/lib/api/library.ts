@@ -1,0 +1,144 @@
+// The library as Rust serves it, edits already applied. Mirrors
+// src-tauri/src/library.rs and the scan status of src-tauri/src/scanner/worker.rs.
+
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+
+/** Where a shown value comes from. */
+export type Source = "folder" | "tmdb" | "edited";
+
+export interface Sourced<T> {
+  value: T;
+  source: Source;
+}
+
+export type MatchState = "auto" | "confirmed" | "review" | "none";
+
+/** What movies, sagas and shows have in common. Images are paths of cached files. */
+export interface Info {
+  key: string;
+  folderName: string;
+  title: Sourced<string>;
+  originalTitle: string | null;
+  year: Sourced<number | null>;
+  overview: Sourced<string | null>;
+  genres: string[];
+  rating: number | null;
+  poster: string | null;
+  backdrop: string | null;
+  tmdbId: number | null;
+  /** Nothing until TMDB has been asked. */
+  matchState: MatchState | null;
+  /** Unix seconds. */
+  addedAt: number;
+}
+
+export interface Progress {
+  position: number;
+  duration: number;
+  watched: boolean;
+  updatedAt: number;
+}
+
+export interface VideoFile {
+  path: string;
+  size: number;
+  /** Seconds; nothing until the file has been read, or when it cannot be. */
+  duration: number | null;
+  progress: Progress | null;
+}
+
+export interface Movie extends Info {
+  runtime: number | null;
+  file: VideoFile | null;
+}
+
+export interface Saga extends Info {
+  movies: Movie[];
+}
+
+export type MovieEntry = ({ kind: "movie" } & Movie) | ({ kind: "saga" } & Saga);
+
+export interface Episode {
+  key: string;
+  folderName: string;
+  number: number | null;
+  /** The last episode when one file holds several. */
+  numberEnd: number | null;
+  title: Sourced<string>;
+  overview: Sourced<string | null>;
+  airDate: string | null;
+  runtime: number | null;
+  still: string | null;
+  file: VideoFile | null;
+}
+
+export interface Season {
+  /** 0 is "Specials"; nothing while the folder waits in the review queue. */
+  number: number | null;
+  title: Sourced<string>;
+  /** The folders it comes from: none for a miniseries, several if they share a number. */
+  keys: string[];
+  poster: string | null;
+  /** How many episodes TMDB lists. */
+  tmdbEpisodes: number | null;
+  episodes: Episode[];
+}
+
+export interface Show extends Info {
+  endYear: number | null;
+  /** Its episodes lie directly in the show's folder. */
+  miniseries: boolean;
+  seasons: Season[];
+  /** Videos that belong to no season yet. */
+  loose: Episode[];
+}
+
+export interface Library {
+  movies: MovieEntry[];
+  shows: Show[];
+}
+
+export interface Track {
+  kind: "video" | "audio" | "subtitle";
+  codec: string | null;
+  language: string | null;
+  title: string | null;
+  channels: number | null;
+  width: number | null;
+  height: number | null;
+  default: boolean;
+  forced: boolean;
+  /** A subtitle file next to the video. */
+  externalPath: string | null;
+}
+
+export interface SearchHit {
+  key: string;
+  kind: "movie" | "saga" | "show" | "episode";
+  title: string;
+}
+
+export interface ScanStatus {
+  running: boolean;
+  done: number;
+  /** 0 while the folders are still being read. */
+  total: number;
+  /** What went wrong in the last scan. */
+  problem: string | null;
+}
+
+export const getLibrary = () => invoke<Library>("get_library");
+/** A movie, a saga with its movies, or a movie of a saga. */
+export const getMovie = (key: string) => invoke<MovieEntry>("get_movie", { key });
+export const getShow = (key: string) => invoke<Show>("get_show", { key });
+export const fileTracks = (path: string) => invoke<Track[]>("file_tracks", { path });
+export const searchLibrary = (text: string) => invoke<SearchHit[]>("search_library", { text });
+
+/** Reads the whole Mova folder again, or just one movie, saga or show. */
+export const rescan = (key?: string) => invoke<void>("rescan", { key });
+export const scanStatus = () => invoke<ScanStatus>("scan_status");
+
+export const onScanProgress = (handler: (status: ScanStatus) => void): Promise<UnlistenFn> =>
+  listen<ScanStatus>("library://scan-progress", (event) => handler(event.payload));
+export const onLibraryChanged = (handler: () => void): Promise<UnlistenFn> => listen("library://changed", () => handler());

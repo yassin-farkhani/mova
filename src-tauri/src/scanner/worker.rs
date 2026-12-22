@@ -1,0 +1,228 @@
+//! The background thread that keeps the library up to date. It does one thing
+//! at a time: first it reads all folders, which is quick, and then it completes
+//! the entries one by one, letting what the owner just did go ahead.
+
+use std::collections::{HashSet, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, TryRecvError};
+use std::time::{Duration, Instant};
+
+use rusqlite::Connection;
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager};
+
+use super::probe::{self, Prober};
+use super::{store, walk};
+use crate::error::{Error, Result};
+use crate::state::Mova;
+use crate::{library, settings};
+
+pub const PROGRESS: &str = "library://scan-progress";
+pub const LIBRARY_CHANGED: &str = "library://changed";
+
+/// How often the page is told to read the library again while a scan goes on.
+const CHANGED_INTERVAL: Duration = Duration::from_secs(1);
+
+/// Keys are those of movies, sagas and shows, never of something inside them.
+pub enum Job {
+    /// Read the whole Mova folder.
+    ScanAll,
+    /// Read one movie, saga or show again.
+    ScanEntry(String),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanStatus {
+    pub running: bool,
+    pub done: usize,
+    pub total: usize,
+    /// What went wrong in the last scan, for the screen.
+    pub problem: Option<String>,
+}
+
+pub struct Worker {
+    app: AppHandle,
+    conn: Connection,
+    jobs: Receiver<Job>,
+    /// Entries to complete at once, before the ones of a full scan.
+    urgent: VecDeque<String>,
+    queue: VecDeque<String>,
+    done: usize,
+    problem: Option<String>,
+    changed: bool,
+    last_event: Instant,
+    prober: Prober,
+}
+
+impl Worker {
+    pub fn new(app: AppHandle, conn: Connection, jobs: Receiver<Job>) -> Self {
+        Self {
+            prober: Prober::new(app.clone()),
+            app,
+            conn,
+            jobs,
+            urgent: VecDeque::new(),
+            queue: VecDeque::new(),
+            done: 0,
+            problem: None,
+            changed: false,
+            last_event: Instant::now(),
+        }
+    }
+
+    pub fn run(mut self) {
+        loop {
+            match self.jobs.try_recv() {
+                Ok(job) => {
+                    self.start(job);
+                    continue;
+                }
+                Err(TryRecvError::Disconnected) => return,
+                Err(TryRecvError::Empty) => {}
+            }
+            if let Some(key) = self.urgent.pop_front().or_else(|| self.queue.pop_front()) {
+                self.report(true, 1);
+                let result = self.complete(&key);
+                self.note(result);
+                self.done += 1;
+                self.announce(false);
+                continue;
+            }
+            self.finish();
+            match self.jobs.recv() {
+                Ok(job) => self.start(job),
+                Err(_) => return,
+            }
+        }
+    }
+
+    fn start(&mut self, job: Job) {
+        if self.urgent.is_empty() && self.queue.is_empty() {
+            self.problem = None;
+        }
+        let result = match job {
+            Job::ScanAll => self.scan_all(),
+            Job::ScanEntry(key) => self.scan_entry(&key),
+        };
+        self.note(result);
+    }
+
+    /// Keeps the first problem of a scan; the rest is usually the same one.
+    fn note(&mut self, result: Result<()>) {
+        if let Err(error) = result {
+            self.problem.get_or_insert(error.to_string());
+        }
+    }
+
+    fn root(&self) -> Result<Option<PathBuf>> {
+        let Some(root) = settings::mova_folder(&self.conn)? else {
+            return Ok(None);
+        };
+        if !root.is_dir() {
+            return Err(Error::Invalid(format!(
+                "The Mova folder is not there: {}",
+                root.display()
+            )));
+        }
+        Ok(Some(root))
+    }
+
+    fn scan_all(&mut self) -> Result<()> {
+        let Some(root) = self.root()? else {
+            return Ok(());
+        };
+        self.report(true, 0);
+        let keys = walk::entry_keys(&root)?;
+        let present: HashSet<&str> = keys.iter().map(String::as_str).collect();
+        self.changed |= store::remove_missing(&self.conn, &present)?;
+        for key in &keys {
+            // One folder that cannot be read keeps what was known about it.
+            let result = self.read_folder(&root, key);
+            self.note(result);
+        }
+        self.queue = keys.into();
+        self.done = 0;
+        self.announce(true);
+        Ok(())
+    }
+
+    fn scan_entry(&mut self, key: &str) -> Result<()> {
+        let Some(root) = self.root()? else {
+            return Ok(());
+        };
+        self.read_folder(&root, key)?;
+        self.hurry(key);
+        self.announce(true);
+        Ok(())
+    }
+
+    /// Puts an entry at the front.
+    fn hurry(&mut self, key: &str) {
+        self.queue.retain(|k| k != key);
+        if !self.urgent.iter().any(|k| k == key) {
+            self.urgent.push_back(key.to_owned());
+        }
+    }
+
+    fn read_folder(&mut self, root: &Path, key: &str) -> Result<()> {
+        let found = walk::read_entry(root, key)?;
+        self.changed |= store::save_entry(&mut self.conn, key, &found)?;
+        Ok(())
+    }
+
+    /// Everything about an entry that takes time.
+    fn complete(&mut self, key: &str) -> Result<()> {
+        self.probe(key)
+    }
+
+    fn probe(&mut self, key: &str) -> Result<()> {
+        let files = probe::unread(&self.conn, key)?;
+        if files.is_empty() {
+            return Ok(());
+        }
+        let Some(root) = self.root()? else {
+            return Ok(());
+        };
+        for file in files {
+            let probed = self.prober.read(&root.join(&file))?;
+            probe::save(&mut self.conn, &file, &probed)?;
+            self.changed = true;
+        }
+        Ok(())
+    }
+
+    fn finish(&mut self) {
+        self.prober.close();
+        self.announce(true);
+        self.done = 0;
+        self.report(false, 0);
+    }
+
+    /// Tells the page that the library changed: now, or if some time has passed.
+    fn announce(&mut self, now: bool) {
+        if !self.changed || !(now || self.last_event.elapsed() >= CHANGED_INTERVAL) {
+            return;
+        }
+        self.changed = false;
+        self.last_event = Instant::now();
+        let result = library::rebuild_search_index(&mut self.conn);
+        self.note(result);
+        let _ = self.app.emit(LIBRARY_CHANGED, ());
+    }
+
+    /// `current` is 1 while an entry is being completed: it has left the queue.
+    fn report(&self, running: bool, current: usize) {
+        let left = self.urgent.len() + self.queue.len();
+        let status = ScanStatus {
+            running,
+            done: self.done,
+            total: self.done + left + current,
+            problem: self.problem.clone(),
+        };
+        let mova = self.app.state::<Mova>();
+        if mova.set_scan_status(&status) {
+            let _ = self.app.emit(PROGRESS, status);
+        }
+    }
+}

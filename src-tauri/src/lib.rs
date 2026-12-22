@@ -2,6 +2,8 @@ mod commands;
 pub mod db;
 pub mod error;
 pub mod library;
+mod names;
+mod scanner;
 mod secrets;
 mod settings;
 mod state;
@@ -9,6 +11,7 @@ mod state;
 mod testing;
 mod tmdb;
 
+use scanner::worker::{Job, Worker};
 use tauri::Manager;
 use tauri_plugin_window_state::StateFlags;
 
@@ -35,8 +38,16 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_libmpv::init())
         .setup(|app| {
-            let mova = state::Mova::new(app.handle())?;
+            let (jobs, inbox) = std::sync::mpsc::channel();
+            let mova = state::Mova::new(app.handle(), jobs)?;
+            let conn = db::open(&mova.db_path)?;
+            // What changed while Mova was closed.
+            mova.send(Job::ScanAll)?;
             app.manage(mova);
+            let worker = Worker::new(app.handle().clone(), conn, inbox);
+            std::thread::Builder::new()
+                .name("library".into())
+                .spawn(move || worker.run())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -49,6 +60,13 @@ pub fn run() {
             commands::delete_tmdb_key,
             commands::skip_tmdb_key,
             commands::open_tmdb_key_page,
+            commands::rescan,
+            commands::scan_status,
+            commands::get_library,
+            commands::get_movie,
+            commands::get_show,
+            commands::file_tracks,
+            commands::search_library,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

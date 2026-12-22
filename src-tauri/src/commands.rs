@@ -7,6 +7,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
 use crate::error::{Error, Result};
+use crate::library::{self, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
+use crate::scanner::worker::{Job, ScanStatus};
 use crate::secrets::TmdbKey;
 use crate::settings;
 use crate::state::Mova;
@@ -67,7 +69,8 @@ pub async fn inspect_folder(app: AppHandle, folder: PathBuf) -> Result<FolderChe
 #[tauri::command]
 pub async fn set_mova_folder(app: AppHandle, folder: PathBuf) -> Result<()> {
     run(app, move |mova| {
-        settings::set_mova_folder(&mova.db(), &folder)
+        settings::set_mova_folder(&mova.db(), &folder)?;
+        mova.send(Job::ScanAll)
     })
     .await
 }
@@ -109,4 +112,48 @@ pub async fn open_tmdb_key_page(app: AppHandle) -> Result<()> {
         Ok(())
     })
     .await
+}
+
+/// Reads the whole Mova folder again, or just one movie, saga or show.
+#[tauri::command]
+pub async fn rescan(app: AppHandle, key: Option<String>) -> Result<()> {
+    run(app, move |mova| {
+        mova.send(key.map_or(Job::ScanAll, Job::ScanEntry))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn scan_status(app: AppHandle) -> Result<ScanStatus> {
+    run(app, |mova| Ok(mova.scan_status())).await
+}
+
+fn snapshot(mova: &Mova) -> Result<Snapshot> {
+    Snapshot::load(&mova.db(), &mova.image_dir)
+}
+
+#[tauri::command]
+pub async fn get_library(app: AppHandle) -> Result<Library> {
+    run(app, |mova| Ok(snapshot(mova)?.library())).await
+}
+
+/// A movie, a saga with its movies, or a movie of a saga.
+#[tauri::command]
+pub async fn get_movie(app: AppHandle, key: String) -> Result<MovieEntry> {
+    run(app, move |mova| snapshot(mova)?.movie_entry(&key)).await
+}
+
+#[tauri::command]
+pub async fn get_show(app: AppHandle, key: String) -> Result<Show> {
+    run(app, move |mova| snapshot(mova)?.show_entry(&key)).await
+}
+
+#[tauri::command]
+pub async fn file_tracks(app: AppHandle, path: String) -> Result<Vec<Track>> {
+    run(app, move |mova| library::tracks(&mova.db(), &path)).await
+}
+
+#[tauri::command]
+pub async fn search_library(app: AppHandle, text: String) -> Result<Vec<SearchHit>> {
+    run(app, move |mova| library::search(&mova.db(), &text, 60)).await
 }

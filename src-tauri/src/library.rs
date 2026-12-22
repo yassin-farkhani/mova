@@ -68,7 +68,7 @@ impl Kind {
         }
     }
 
-    fn parse(text: &str) -> Self {
+    pub fn parse(text: &str) -> Self {
         // The table's CHECK allows nothing else.
         match text {
             "saga" => Kind::Saga,
@@ -872,8 +872,9 @@ pub fn tracks(conn: &Connection, file_path: &str) -> Result<Vec<Track>> {
 }
 
 /// Fills the search index from the library as it is shown, edits included.
-pub fn rebuild_search_index(conn: &mut Connection, image_dir: &Path) -> Result<()> {
-    let library = Snapshot::load(conn, image_dir)?.library();
+pub fn rebuild_search_index(conn: &mut Connection) -> Result<()> {
+    // Images are not indexed, so where they are does not matter.
+    let library = Snapshot::load(conn, Path::new(""))?.library();
     let tx = conn.transaction()?;
     tx.execute("DELETE FROM search_index", [])?;
     {
@@ -1236,7 +1237,7 @@ mod tests {
             "Renamed lights",
         )
         .unwrap();
-        rebuild_search_index(&mut conn, Path::new("cache")).unwrap();
+        rebuild_search_index(&mut conn).unwrap();
         let keys = |text: &str| -> Vec<String> {
             search(&conn, text, 10)
                 .unwrap()
