@@ -1,9 +1,10 @@
 <script lang="ts">
   // Two rows of posters where the selected one grows into the hero in its own
   // column and a camera follows it (design/motion.md, Shelf).
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import Icon from "#lib/components/Icon.svelte";
   import { motionOn, press, spring, SpringLoop } from "#lib/motion/motion.ts";
+  import { isPaging } from "#lib/motion/paging.ts";
   import { pushWaves } from "#lib/motion/waves.ts";
   import ShelfTile, { type ShelfItem } from "./ShelfTile.svelte";
   import { byColumns, cameraTarget, columnOf, neighbour, slotOf, visibleRange, type Direction } from "./slots.ts";
@@ -35,7 +36,9 @@
   const ARROWS: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
   let track: HTMLDivElement;
-  let settled = $state(false);
+  /** Coming back from a page, the hero is complete at once: its art flies back into it. */
+  let returning = isPaging();
+  let settled = $state(untrack(() => returning));
   let floating: { item: ShelfItem; x: number } | undefined = $state.raw();
 
   const count = $derived(items.length);
@@ -70,6 +73,10 @@
   $effect(() => {
     if (heroId === undefined) return;
     void selected;
+    if (returning) {
+      returning = false;
+      return;
+    }
     // Not read back from `settled`: that would make this effect restart itself.
     const moving = motionOn();
     settled = !moving;

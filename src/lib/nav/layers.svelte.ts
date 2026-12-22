@@ -17,6 +17,8 @@ export interface Hints {
 
 export interface Layer {
   hints?: () => Hints;
+  /** The way back, shown in the top-left corner instead of Continue. */
+  back?: () => { text: string; run: () => void };
   /** Returns whether it used the key. */
   onkey?: (event: KeyboardEvent) => boolean;
   /** Takes the focus back when a modal layer above it closes. */
@@ -38,6 +40,7 @@ export function openLayer(layer: Layer): () => void {
 
 export const focusContent = () => layers.at(-1)?.focus?.();
 export const currentHints = (): Hints => layers.findLast((l) => l.hints)?.hints?.() ?? {};
+export const currentBack = () => layers.findLast((l) => l.back)?.back?.();
 export const modalOpen = () => layers.some((l) => l.modal);
 
 const isTyping = (target: EventTarget | null) => target instanceof Element && target.closest("input, textarea") !== null;

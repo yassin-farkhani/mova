@@ -194,7 +194,7 @@
   }
   .mv-panel__title {
     max-width: 480px;
-    padding-right: 10px;
+    padding-right: 24px;
     white-space: nowrap;
     animation: pop-in var(--duration-label) var(--ease-spring);
     transform-origin: 0 60%;

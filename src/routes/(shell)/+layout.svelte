@@ -4,10 +4,16 @@
   import { navigating, page } from "$app/state";
   import { library } from "#lib/library/library.svelte.ts";
   import { motionOn } from "#lib/motion/motion.ts";
+  import { turnPage } from "#lib/motion/paging.ts";
   import { pushWaves, SECTION_COLUMNS } from "#lib/motion/waves.ts";
-  import { focusContent, plainKey, routeKey } from "#lib/nav/layers.svelte.ts";
+  import { currentBack, focusContent, plainKey, routeKey } from "#lib/nav/layers.svelte.ts";
   import { notice } from "#lib/nav/notice.svelte.ts";
   import { sectionIndex, stepSection } from "#lib/nav/sections.ts";
+  import { follow, isPage } from "#lib/nav/trail.svelte.ts";
+  import { leavePlayer, playing } from "#lib/player/playing.svelte.ts";
+  import { player } from "#lib/player/player.svelte.ts";
+  import PlayerView from "#lib/player/PlayerView.svelte";
+  import BackEdge from "#lib/components/BackEdge.svelte";
   import Stage from "#lib/components/Stage.svelte";
   import World from "#lib/components/World.svelte";
   import ContinueEdge from "#lib/components/ContinueEdge.svelte";
@@ -29,6 +35,14 @@
   let stepped: 1 | -1 | 0 = 0;
 
   onMount(() => library.start());
+
+  const video = $derived(playing());
+  const back = $derived(currentBack());
+
+  // mpv draws below the page, which turns transparent once there is a picture.
+  $effect(() => {
+    document.documentElement.classList.toggle("is-playing", video !== undefined && player.active);
+  });
 
   /** ← and → move along the dock, ↑ goes back to the screen. */
   function dockKey(event: KeyboardEvent): boolean {
@@ -78,16 +92,26 @@
   }
 
   function onKeydown(event: KeyboardEvent) {
+    // The player has its own keys.
+    if (video) return;
     // In the dock its own arrows come first; elsewhere the screen's do.
     const inDock = event.target instanceof Node && dock.contains(event.target);
     if ((inDock && dockKey(event)) || routeKey(event, (e) => shellKey(e) || dockKey(e))) event.preventDefault();
   }
 
   // The old section leaves to one side and the new one enters from the other.
-  onNavigate(async ({ from, to }) => {
+  onNavigate(async (navigation) => {
+    const { from, to } = navigation;
+    const paths = [from?.url.pathname ?? "", to?.url.pathname ?? ""];
+    follow(paths[0], paths[1]);
     const there = sectionIndex(to?.url.pathname ?? "");
     const direction = stepped || Math.sign(there - sectionIndex(from?.url.pathname ?? ""));
     stepped = 0;
+    // Between a shelf and its pages, the title flies instead of the screen sliding.
+    if (direction === 0 && paths.some(isPage) && paths[0] !== paths[1]) {
+      slide = "";
+      return turnPage(navigation);
+    }
     if (there === -1 || direction === 0 || !motionOn()) {
       slide = "";
       return;
@@ -102,7 +126,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="mova-root app">
+<div class={["mova-root app", { behind: video }]} inert={video !== undefined}>
   <World />
   <!-- Letterbox around the stage: its top band drags the window too. -->
   <div class="drag" style:height="{top + DRAG_H * zoom}px" data-tauri-drag-region></div>
@@ -111,7 +135,7 @@
       <div class="drag" style:height="{DRAG_H}px" data-tauri-drag-region></div>
       {@render children()}
     </div>
-    <ContinueEdge />
+    {#if back}<BackEdge {...back} />{:else}<ContinueEdge />{/if}
     <StatusPill />
     <HintPills />
     <div bind:this={dock}><NavDock /></div>
@@ -119,7 +143,15 @@
   </Stage>
 </div>
 
+{#if video}<PlayerView title={video.title} meta={video.meta} backLabel={video.back} onexit={leavePlayer} />{/if}
+
 <style>
+  /* The screens wait behind the player as they were left. */
+  .behind,
+  .behind :global(*) {
+    visibility: hidden !important;
+    animation-play-state: paused !important;
+  }
   .notice {
     position: absolute;
     left: 50%;

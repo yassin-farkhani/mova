@@ -312,6 +312,7 @@
     left: 36px;
   }
   .title {
+    width: fit-content;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -330,6 +331,17 @@
       0 2px 0 rgba(85, 48, 204, 0.85),
       0 6px 18px rgba(0, 0, 0, 0.6);
   }
+  /* Shared with the page it opens, while it opens. */
+  :global(.paging) .hero .backdrop {
+    view-transition-name: hero-art;
+  }
+  :global(.paging) .hero .thumb {
+    view-transition-name: hero-thumb;
+  }
+  :global(.paging) .hero .title {
+    view-transition-name: hero-title;
+  }
+
   .settled .thumb,
   .settled .heading {
     opacity: 1;

@@ -59,6 +59,50 @@
   }
 }
 
+.rise {
+  animation: rise 460ms var(--ease-spring) var(--delay, 120ms) backwards;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Opening a movie or show and coming back (src/lib/motion/paging.ts). */
+.paging .page-art {
+  view-transition-name: hero-art;
+}
+.paging .page-poster {
+  view-transition-name: hero-thumb;
+}
+.paging .page-title {
+  view-transition-name: hero-title;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.3, 1.18, 0.5, 1);
+}
+/* The art is wide on a page and almost square on the shelf: cropped, never squeezed. */
+::view-transition-old(hero-art),
+::view-transition-new(hero-art),
+::view-transition-old(hero-thumb),
+::view-transition-new(hero-thumb) {
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+
 /* Press: options in menus sink further than buttons. */
 .mova-menu__item.mova-menu__item:active {
   transform: scale(0.95);
