@@ -205,7 +205,7 @@ pub async fn file_tracks(app: AppHandle, path: String) -> Result<Vec<Track>> {
 
 #[tauri::command]
 pub async fn search_library(app: AppHandle, text: String) -> Result<Vec<SearchHit>> {
-    run(app, move |mova| library::search(&mova.db(), &text, 60)).await
+    run(app, move |mova| library::search(&mova.db(), &text, 100)).await
 }
 
 #[tauri::command]

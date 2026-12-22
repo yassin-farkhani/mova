@@ -298,7 +298,16 @@ pub struct Track {
 pub struct SearchHit {
     pub key: String,
     pub kind: String,
-    pub title: String,
+    pub title: Vec<Span>,
+    /// The part of the overview with the words typed, if they are there.
+    pub quote: Option<Vec<Span>>,
+}
+
+/// A piece of text, and whether it is what was searched for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Span {
+    pub text: String,
+    pub hit: bool,
 }
 
 /// A row of `items`: what is on disk, before TMDB and edits.
@@ -1085,12 +1094,20 @@ pub fn rebuild_search_index(conn: &mut Connection) -> Result<()> {
     tx.execute("DELETE FROM search_index", [])?;
     {
         let mut insert = tx.prepare(
-            "INSERT INTO search_index (title, original, key, kind) VALUES (?1, ?2, ?3, ?4)",
+            "INSERT INTO search_index (title, original, overview, key, kind)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
         )?;
         let mut add = |info: &Info, kind: Kind| -> Result<()> {
             let original = info.original_title.as_deref().unwrap_or_default();
             let original = format!("{original} {}", info.folder_name);
-            insert.execute([&info.title.value, &original, &info.key, kind.as_str()])?;
+            let overview = info.overview.value.as_deref().unwrap_or_default();
+            insert.execute([
+                &info.title.value,
+                &original,
+                overview,
+                &info.key,
+                kind.as_str(),
+            ])?;
             Ok(())
         };
         for entry in &library.movies {
@@ -1107,12 +1124,13 @@ pub fn rebuild_search_index(conn: &mut Connection) -> Result<()> {
         for show in &library.shows {
             add(&show.info, Kind::Show)?;
         }
-        // Only the title: file names repeat the show's name in every episode.
+        // Without the file name: it would repeat the show's name in every episode.
         for season in library.shows.iter().flat_map(|s| &s.seasons) {
             for episode in &season.episodes {
                 insert.execute([
                     &episode.title.value,
                     "",
+                    episode.overview.value.as_deref().unwrap_or_default(),
                     &episode.key,
                     Kind::Episode.as_str(),
                 ])?;
@@ -1123,7 +1141,23 @@ pub fn rebuild_search_index(conn: &mut Connection) -> Result<()> {
     Ok(())
 }
 
-/// Finds titles containing every word typed; the last letters of a word can be missing.
+/// Around the words found, in what FTS5 returns: control characters no title has.
+const HIT_START: char = '\u{2}';
+const HIT_END: char = '\u{3}';
+
+fn spans(marked: &str) -> Vec<Span> {
+    marked
+        .split_inclusive([HIT_START, HIT_END])
+        .map(|part| Span {
+            text: part.trim_end_matches([HIT_START, HIT_END]).to_owned(),
+            hit: part.ends_with(HIT_END),
+        })
+        .filter(|span| !span.text.is_empty())
+        .collect()
+}
+
+/// Finds titles and overviews with every word typed, titles first; the last letters
+/// of a word can be missing.
 pub fn search(conn: &Connection, text: &str, limit: u32) -> Result<Vec<SearchHit>> {
     // Each word becomes a quoted prefix, so nothing typed is read as FTS5 syntax.
     let query = text
@@ -1136,17 +1170,24 @@ pub fn search(conn: &Connection, text: &str, limit: u32) -> Result<Vec<SearchHit
         return Ok(vec![]);
     }
     let mut statement = conn.prepare_cached(
-        "SELECT key, kind, title FROM search_index WHERE search_index MATCH ?1
-         ORDER BY bm25(search_index, 10.0, 4.0), length(title) LIMIT ?2",
+        "SELECT key, kind, highlight(search_index, 0, ?3, ?4),
+                snippet(search_index, 2, ?3, ?4, '…', 12)
+         FROM search_index WHERE search_index MATCH ?1
+         ORDER BY bm25(search_index, 10.0, 4.0, 1.0), length(title) LIMIT ?2",
     )?;
     let hits = statement
-        .query_map(rusqlite::params![query, limit], |r| {
-            Ok(SearchHit {
-                key: r.get(0)?,
-                kind: r.get(1)?,
-                title: r.get(2)?,
-            })
-        })?
+        .query_map(
+            rusqlite::params![query, limit, HIT_START.to_string(), HIT_END.to_string()],
+            |r| {
+                let quote = spans(&r.get::<_, String>(3)?);
+                Ok(SearchHit {
+                    key: r.get(0)?,
+                    kind: r.get(1)?,
+                    title: spans(&r.get::<_, String>(2)?),
+                    quote: quote.iter().any(|span| span.hit).then_some(quote),
+                })
+            },
+        )?
         .collect::<rusqlite::Result<_>>()?;
     Ok(hits)
 }
@@ -1525,5 +1566,41 @@ mod tests {
         assert!(keys("two lights").is_empty());
         assert!(keys("\" OR * (").is_empty());
         assert!(keys("  ").is_empty());
+    }
+
+    #[test]
+    fn search_marks_the_words_found_and_quotes_the_overview() {
+        let mut conn = show();
+        item(&conn, "Movies/Amelie", "movie", None, "Amélie");
+        set(
+            &conn,
+            "Shows/Night Harbor/S1/1.mkv",
+            Field::Overview,
+            "All alone, she takes the night shift at the lamp.",
+        )
+        .unwrap();
+        rebuild_search_index(&mut conn).unwrap();
+        let text = |spans: &[Span]| -> String {
+            spans
+                .iter()
+                .map(|s| {
+                    if s.hit {
+                        format!("[{}]", s.text)
+                    } else {
+                        s.text.clone()
+                    }
+                })
+                .collect()
+        };
+        let found = search(&conn, "nig", 10).unwrap();
+        // A title counts for more than an overview.
+        assert_eq!(found[0].key, "Shows/Night Harbor");
+        assert_eq!(text(&found[0].title), "[Night] Harbor (TMDB)");
+        assert_eq!(found[1].key, "Shows/Night Harbor/S1/1.mkv");
+        assert!(text(found[1].quote.as_ref().unwrap()).contains("the [night] shift"));
+        assert_eq!(
+            text(&search(&conn, "amel", 10).unwrap()[0].title),
+            "[Amélie]"
+        );
     }
 }

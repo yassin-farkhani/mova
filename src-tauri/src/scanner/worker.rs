@@ -77,7 +77,8 @@ impl Worker {
             queue: VecDeque::new(),
             done: 0,
             problem: None,
-            changed: false,
+            // The first scan always fills the search index: an upgrade leaves it empty.
+            changed: true,
             offline: false,
             last_event: Instant::now(),
         }

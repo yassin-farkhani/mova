@@ -154,7 +154,15 @@ export interface Track {
 export interface SearchHit {
   key: string;
   kind: "movie" | "saga" | "show" | "episode";
-  title: string;
+  title: Span[];
+  /** The part of the overview with the words typed, if they are there. */
+  quote: Span[] | null;
+}
+
+/** A piece of text, and whether it is what was searched for. */
+export interface Span {
+  text: string;
+  hit: boolean;
 }
 
 export interface ScanStatus {
