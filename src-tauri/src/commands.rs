@@ -136,6 +136,8 @@ pub async fn open_mova_folder(app: AppHandle) -> Result<()> {
         let folder = settings::mova_folder(&mova.db())?;
         match folder.filter(|folder| folder.is_dir()) {
             Some(folder) => {
+                // Explorer opens Documents for a path with forward slashes.
+                let folder = folder.to_string_lossy().replace('/', "\\");
                 std::process::Command::new("explorer.exe")
                     .arg(folder)
                     .spawn()?;
