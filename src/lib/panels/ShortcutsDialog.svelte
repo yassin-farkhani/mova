@@ -66,7 +66,10 @@
     position: absolute;
     left: 50%;
     top: 50%;
+    z-index: 8;
     width: 1180px;
+    padding: 40px 48px 44px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 30%), rgba(26, 23, 33, 0.95);
     translate: -50% -56%;
     animation: panel-in var(--duration-panel) var(--ease-spring);
   }
