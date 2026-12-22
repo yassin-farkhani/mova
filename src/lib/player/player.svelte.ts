@@ -42,7 +42,7 @@ const POSITION_INTERVAL_MS = 250;
 
 class Player {
   ready = $state(false);
-  /** A file is loaded (playing or paused). The page turns transparent while true. */
+  /** There is a picture (playing or paused). The page turns transparent while true. */
   active = $state(false);
   paused = $state(true);
   position = $state(0);
@@ -75,6 +75,8 @@ class Player {
         case "time-pos":
           this.#rawPosition = data ?? 0;
           this.#positionEvents++;
+          // Not from "idle-active": it also says no before the first file is open.
+          if (data !== null) this.active = true;
           break;
         case "duration":
           this.duration = data ?? 0;
@@ -95,7 +97,7 @@ class Player {
           this.chapters = Array.isArray(data) ? data.map((c: { time: number }) => c.time) : [];
           break;
         case "idle-active":
-          this.active = !data;
+          if (data) this.active = false;
           break;
         case "hwdec-current":
           this.hwdec = data ?? "";
@@ -147,11 +149,19 @@ class Player {
     await setProperty("pause", false);
   }
 
-  /** Stops playback and returns the position it stopped at, for resuming later. */
+  /**
+   * Ends playback and returns the position it stopped at, for resuming later.
+   * mpv goes too: idle, it would keep its video buffers, over 1 GB after a 4K file.
+   */
   async stop(): Promise<number> {
-    const at = (await getProperty("time-pos", "double")) ?? this.#rawPosition;
-    await command("stop");
-    return at;
+    try {
+      return (await getProperty("time-pos", "double")) ?? this.#rawPosition;
+    } catch {
+      // Nothing was playing (any more).
+      return this.#rawPosition;
+    } finally {
+      await this.dispose();
+    }
   }
 
   togglePause = () => setProperty("pause", !this.paused);
@@ -180,11 +190,15 @@ class Player {
 
   async dispose() {
     clearInterval(this.#timer);
-    this.#unlisten?.();
-    this.#unlisten = undefined;
-    this.ready = false;
-    this.active = false;
-    await destroy();
+    try {
+      await destroy();
+    } finally {
+      // Last, since mpv still reports while it closes.
+      this.#unlisten?.();
+      this.#unlisten = undefined;
+      this.ready = false;
+      this.active = false;
+    }
   }
 }
 
