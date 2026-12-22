@@ -4,8 +4,7 @@
   import type { MovieEntry } from "#lib/api/library.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { moviesOf } from "#lib/library/watching.ts";
-  import { sections } from "#lib/nav/sections.ts";
-  import { wayBack } from "#lib/nav/trail.svelte.ts";
+  import { backFrom } from "#lib/pages/back.ts";
   import MoviePage from "#lib/pages/MoviePage.svelte";
   import SagaPage from "#lib/pages/SagaPage.svelte";
 
@@ -19,12 +18,7 @@
     if (library.loaded && !entry) void goto("/movies");
   });
 
-  const back = $derived.by(() => {
-    const path = wayBack(page.url.pathname);
-    const section = sections.find((s) => s.path === path);
-    const saga = library.all.movies.find((e) => path === `/movies/${encodeURIComponent(e.key)}`);
-    return { path, text: section?.label ?? saga?.title.value ?? "Back" };
-  });
+  const back = $derived(backFrom(page.url.pathname));
 </script>
 
 {#key key}

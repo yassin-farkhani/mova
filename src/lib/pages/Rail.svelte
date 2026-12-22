@@ -18,6 +18,7 @@
     name,
     tile,
     under,
+    underTop = 0,
     root = $bindable(),
   }: {
     items: T[];
@@ -35,6 +36,7 @@
     tile: Snippet<[T, boolean]>;
     /** Centred under the selected tile. */
     under?: Snippet<[T]>;
+    underTop?: number;
     /** The row, as a zone for the arrows. */
     root?: HTMLElement;
   } = $props();
@@ -45,12 +47,17 @@
   const HEADROOM = 70;
 
   let track: HTMLDivElement;
+  let underTrack: HTMLDivElement | undefined = $state();
   const place = (index: number) => MARGIN + index * (width + gap) + (index > selected ? wide - width : 0);
 
   const camera = spring(150, 0.82);
-  const loop = new SpringLoop([camera], () => (track.style.transform = `translateX(${-camera.x}px)`));
+  const loop = new SpringLoop([camera], () => {
+    track.style.transform = `translateX(${-camera.x}px)`;
+    if (underTrack) underTrack.style.transform = track.style.transform;
+  });
   let placed = false;
   $effect(() => {
+    void underTrack;
     const end = place(items.length - 1) + (selected === items.length - 1 ? wide : width) + MARGIN;
     camera.to = Math.max(0, Math.min(end - STAGE, place(selected) + wide / 2 - STAGE / 2));
     if (placed) loop.go();
@@ -103,11 +110,14 @@
         <span class="rise">{@render tile(item, i === selected)}</span>
       </button>
     {/each}
-    {#if under && items[selected]}
-      {#key selected}<div class="under" style:left="{place(selected) + wide / 2}px">{@render under(items[selected])}</div>{/key}
-    {/if}
   </div>
 </div>
+{#if under && items[selected]}
+  <!-- Next to the row, not in it: the row fades out at the edges. -->
+  <div class="under-track" bind:this={underTrack} style:top="{underTop}px">
+    {#key selected}<div class="under" style:left="{place(selected) + wide / 2}px">{@render under(items[selected])}</div>{/key}
+  </div>
+{/if}
 
 <style>
   .rail {
@@ -150,9 +160,15 @@
   .is-selected {
     z-index: 2;
   }
+  .under-track {
+    position: absolute;
+    left: 0;
+    z-index: 4;
+    width: 1px;
+  }
   .under {
     position: absolute;
-    top: 100%;
+    top: 0;
     animation: pop-in var(--duration-label) var(--ease-spring) 180ms backwards;
   }
 </style>

@@ -1,8 +1,8 @@
 <script lang="ts">
-  // Edits a movie or a saga. Nothing is saved until Save, and only in Mova's
+  // Edits a movie, a saga or a show. Nothing is saved until Save, and only in Mova's
   // own database (design/mockups/show-edit.html).
   import { onMount } from "svelte";
-  import type { MovieEntry } from "#lib/api/library.ts";
+  import type { Entry } from "#lib/api/library.ts";
   import { saveEdits, type Field } from "#lib/api/review.ts";
   import Icon from "#lib/components/Icon.svelte";
   import { stepFocus } from "#lib/nav/layers.svelte.ts";
@@ -10,7 +10,7 @@
   import { toEdits, viewField, type Draft, type Draftable } from "./edits.ts";
   import Overlay from "./Overlay.svelte";
 
-  let { entry, onclose }: { entry: MovieEntry; onclose: () => void } = $props();
+  let { entry, onclose }: { entry: Entry; onclose: () => void } = $props();
 
   const kind = $derived(entry.kind);
   let drafts: Partial<Record<Field, Draft>> = $state({});
@@ -21,7 +21,7 @@
   const fields: Draftable[] = $derived([
     { key: entry.key, field: "name", sourced: entry.title, draft: drafts.name },
     // A saga has no year of its own: it starts with its first movie.
-    ...(entry.kind === "movie" ? [{ key: entry.key, field: "year" as const, sourced: entry.year, draft: drafts.year }] : []),
+    ...(entry.kind !== "saga" ? [{ key: entry.key, field: "year" as const, sourced: entry.year, draft: drafts.year }] : []),
     { key: entry.key, field: "overview", sourced: entry.overview, draft: drafts.overview },
   ]);
   const edits = $derived(toEdits(fields));
@@ -96,7 +96,7 @@
         <div class="mv-col">
           <h3>{kind}</h3>
           <EditField label="Name in Mova" action="Rename" sourced={entry.title} disk={entry.folderName} draft={drafts.name} ondraft={draft("name")} />
-          {#if kind === "movie"}
+          {#if kind !== "saga"}
             <EditField label="Year" kind="year" empty="Unknown" sourced={entry.year} draft={drafts.year} ondraft={draft("year")} />
           {/if}
         </div>
