@@ -1,8 +1,8 @@
 mod commands;
-pub mod db;
-pub mod error;
+mod db;
+mod error;
 mod images;
-pub mod library;
+mod library;
 mod names;
 mod review;
 mod scanner;

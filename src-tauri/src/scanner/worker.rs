@@ -46,6 +46,8 @@ pub struct ScanStatus {
     pub total: usize,
     /// What went wrong in the last scan, for the screen.
     pub problem: Option<String>,
+    /// How long the last scan took.
+    pub seconds: Option<f64>,
 }
 
 pub struct Worker {
@@ -61,6 +63,8 @@ pub struct Worker {
     /// TMDB failed or there is no key: do not ask again during this scan.
     offline: bool,
     last_event: Instant,
+    started: Option<Instant>,
+    seconds: Option<f64>,
     prober: Prober,
     watcher: Option<FolderWatcher>,
 }
@@ -80,6 +84,8 @@ impl Worker {
             changed: false,
             offline: false,
             last_event: Instant::now(),
+            started: None,
+            seconds: None,
         }
     }
 
@@ -111,6 +117,9 @@ impl Worker {
 
     fn start(&mut self, job: Job) {
         let idle = self.urgent.is_empty() && self.queue.is_empty();
+        if matches!(job, Job::ScanAll) {
+            self.started = Some(Instant::now());
+        }
         if idle || matches!(job, Job::ScanAll) {
             self.problem = None;
             self.offline = false;
@@ -283,6 +292,9 @@ impl Worker {
         self.prober.close();
         self.announce(true);
         self.done = 0;
+        if let Some(started) = self.started.take() {
+            self.seconds = Some(started.elapsed().as_secs_f64());
+        }
         self.report(false, 0);
     }
 
@@ -306,6 +318,7 @@ impl Worker {
             done: self.done,
             total: self.done + left + current,
             problem: self.problem.clone(),
+            seconds: self.seconds,
         };
         let mova = self.app.state::<Mova>();
         if mova.set_scan_status(&status) {
