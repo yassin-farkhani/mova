@@ -12,7 +12,7 @@
         ["Ctrl ⇧ Tab", "Previous section"],
         ["← → ↑ ↓", "Move"],
         ["Enter", "Open or play"],
-        ["Esc", "Back"],
+        ["Esc", "Back, or quit from Movies"],
         ["Ctrl K", "Search"],
       ],
     },
@@ -20,11 +20,11 @@
       title: "Shelves and pages",
       keys: [
         ["F", "Next filter or season"],
-        ["I", "Details"],
         ["M", "Menu"],
         ["C", "Continue watching"],
         ["R", "Review matches"],
         ["E", "Edit"],
+        ["I", "Details, where Enter plays"],
       ],
     },
     {

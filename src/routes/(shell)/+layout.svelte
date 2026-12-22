@@ -8,11 +8,13 @@
   import { pushWaves, SECTION_COLUMNS } from "#lib/motion/waves.ts";
   import { currentBack, focusContent, plainKey, routeKey } from "#lib/nav/layers.svelte.ts";
   import { notice } from "#lib/nav/notice.svelte.ts";
+  import { askingToQuit, askToQuit } from "#lib/nav/quit.svelte.ts";
   import { sectionIndex, stepSection } from "#lib/nav/sections.ts";
   import { follow, isPage } from "#lib/nav/trail.svelte.ts";
   import { leavePlayer, playing } from "#lib/player/playing.svelte.ts";
   import { player } from "#lib/player/player.svelte.ts";
   import PlayerView from "#lib/player/PlayerView.svelte";
+  import QuitDialog from "#lib/panels/QuitDialog.svelte";
   import BackEdge from "#lib/components/BackEdge.svelte";
   import Stage from "#lib/components/Stage.svelte";
   import World from "#lib/components/World.svelte";
@@ -83,8 +85,9 @@
         if (page.url.pathname !== "/review") void goto("/review");
         return true;
       case "Escape":
-        if (page.url.pathname === "/movies") return false;
-        void goto("/movies");
+        // Held, it only goes back: quitting takes a press of its own.
+        if (page.url.pathname !== "/movies") void goto("/movies");
+        else if (!event.repeat) askToQuit();
         return true;
       default:
         return false;
@@ -139,6 +142,7 @@
     <StatusPill />
     <HintPills />
     <div bind:this={dock}><NavDock /></div>
+    {#if askingToQuit()}<QuitDialog />{/if}
     {#if notice()}<p class="notice mova-glass mova-glass--strong" role="alert">{notice()}</p>{/if}
   </Stage>
 </div>

@@ -88,8 +88,8 @@ Everything visual comes from `design/`. Read `design/README.md` and `design/comp
 
 | Where | Keys |
 | --- | --- |
-| Everywhere | Ctrl+Tab / Ctrl+Shift+Tab next and previous section (Movies, Shows, Continue, Search, Settings) · arrows move · Enter open or play · Esc back · Ctrl+K search |
-| Shelves | F next shelf filter or season · I details · M menu · C continue watching · R review matches |
+| Everywhere | Ctrl+Tab / Ctrl+Shift+Tab next and previous section (Movies, Shows, Continue, Search, Settings) · arrows move · Enter open or play · Esc back, and on Movies asks whether to quit · Ctrl+K search |
+| Shelves | F next shelf filter or season · I details (only where Enter plays) · M menu · C continue watching · R review matches |
 | Pages | E edit |
 | Player | Space play or pause · ← → 10 s · ↑ ↓ volume · M mute · F fullscreen · A audio · S subtitles · N next episode · Esc leave |
 

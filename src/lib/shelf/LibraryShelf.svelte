@@ -18,6 +18,7 @@
   import type { Place } from "#lib/library/places.svelte.ts";
   import { openLayer, plainKey } from "#lib/nav/layers.svelte.ts";
   import { notify } from "#lib/nav/notice.svelte.ts";
+  import { askToQuit } from "#lib/nav/quit.svelte.ts";
   import EditPanel from "#lib/panels/EditPanel.svelte";
   import MenuPanel, { type MenuOption } from "#lib/panels/MenuPanel.svelte";
   import ShortcutsDialog from "#lib/panels/ShortcutsDialog.svelte";
@@ -95,7 +96,8 @@
       hints: () => ({
         left: [
           ...(filter === all ? [] : [{ key: "Esc", text: all.label, run: () => pick(all.id) }]),
-          ...(current ? [{ key: "I", text: "Details", run: () => open(current.key) }] : []),
+          // The other sections go back to Movies first.
+          ...(filter === all && path === "/movies" ? [{ key: "Esc", text: "Quit", run: askToQuit }] : []),
         ],
         right: [
           ...(current ? [{ key: "Enter", text: current.kind === "saga" ? "Open saga" : "Open", run: () => open(current.key) }] : []),
@@ -111,9 +113,6 @@
             return true;
           case "m":
             panel = "menu";
-            return true;
-          case "i":
-            if (current) open(current.key);
             return true;
           case "Escape":
             if (filter === all) return false;
