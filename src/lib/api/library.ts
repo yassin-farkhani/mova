@@ -126,8 +126,6 @@ export interface ScanStatus {
   total: number;
   /** What went wrong in the last scan. */
   problem: string | null;
-  /** How long the last scan took. */
-  seconds: number | null;
 }
 
 export const getLibrary = () => invoke<Library>("get_library");
