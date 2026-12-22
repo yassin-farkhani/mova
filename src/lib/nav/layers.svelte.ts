@@ -26,22 +26,32 @@ export interface Layer {
   modal?: boolean;
 }
 
-let layers: readonly Layer[] = $state.raw([]);
+// Not state itself: a component being removed would read an old list, and put
+// it back without the layer that has just opened.
+let layers: readonly Layer[] = [];
+/** The same list, for what is on screen. */
+let shown: readonly Layer[] = $state.raw([]);
+
+function setLayers(to: readonly Layer[]) {
+  layers = to;
+  shown = to;
+}
 
 /** Puts a layer on top and returns what takes it away: made for `onMount`. */
 export function openLayer(layer: Layer): () => void {
-  layers = [...layers, layer];
+  setLayers([...layers, layer]);
   return () => {
     const wasTop = layers.at(-1) === layer;
-    layers = layers.filter((l) => l !== layer);
-    if (wasTop && layer.modal) focusContent();
+    setLayers(layers.filter((l) => l !== layer));
+    // Once Svelte is done: the page below may be going away too, and its layer with it.
+    if (wasTop && layer.modal) queueMicrotask(focusContent);
   };
 }
 
 export const focusContent = () => layers.at(-1)?.focus?.();
-export const currentHints = (): Hints => layers.findLast((l) => l.hints)?.hints?.() ?? {};
-export const currentBack = () => layers.findLast((l) => l.back)?.back?.();
-export const modalOpen = () => layers.some((l) => l.modal);
+export const currentHints = (): Hints => shown.findLast((l) => l.hints)?.hints?.() ?? {};
+export const currentBack = () => shown.findLast((l) => l.back)?.back?.();
+export const modalOpen = () => shown.some((l) => l.modal);
 
 const isTyping = (target: EventTarget | null) => target instanceof Element && target.closest("input, textarea") !== null;
 const EDITING = /^(.|Arrow.*|Home|End|Backspace|Delete)$/u;
