@@ -1,37 +1,9 @@
 <script lang="ts">
-  // An audio or subtitle list rising from the dock (design/components/TrackMenu.md).
+  // A list of tracks or speeds rising from the dock (design/components/TrackMenu.md).
   import { onMount } from "svelte";
-  import type { Track } from "./tracks.ts";
+  import type { MenuItem } from "./tracks.ts";
 
-  let {
-    header,
-    tracks,
-    allowOff = false,
-    onpick,
-  }: {
-    header: string;
-    tracks: Track[];
-    /** Adds "Off" first (subtitles). */
-    allowOff?: boolean;
-    onpick: (id: number | null) => void;
-  } = $props();
-
-  interface Item {
-    id: number | null;
-    name: string;
-    detail: string;
-    checked: boolean;
-    separated: boolean;
-  }
-
-  const items: Item[] = $derived.by(() => {
-    const list: Item[] = [];
-    if (allowOff) list.push({ id: null, name: "Off", detail: "", checked: !tracks.some((t) => t.selected), separated: false });
-    tracks.forEach((t, i) => {
-      list.push({ id: t.id, name: t.name, detail: t.detail, checked: t.selected, separated: t.external && !tracks[i - 1]?.external });
-    });
-    return list;
-  });
+  let { header, items, onpick }: { header: string; items: MenuItem[]; onpick: (id: number | null) => void } = $props();
 
   /** Items past this one rise together, so a long list never keeps the last ones waiting. */
   const STAGGERED = 9;

@@ -229,11 +229,12 @@
 .pl-btn--main { width: 76px; height: 76px; background: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, var(--accent-top), var(--accent-deep)); border-color: rgba(255, 255, 255, 0.4); box-shadow: 0 0 0 4px rgba(185, 155, 255, 0.35), 0 0 30px rgba(138, 92, 246, 0.6), 0 10px 24px rgba(0, 0, 0, 0.5); }
 .pl-btn--main .mova-gicon { width: 62px; height: 62px; filter: brightness(1.6) saturate(0.2) drop-shadow(0 3px 4px rgba(40, 10, 90, 0.6)); }
 .pl-btn.is-selected { box-shadow: 0 0 0 4px #c9b2ff, 0 0 26px rgba(150, 110, 255, 0.7), 0 6px 16px rgba(0, 0, 0, 0.5); }
-.pl-btn .mv-tag { top: -12px; left: 50%; transform: translateX(-50%); }
+.pl-next { position: relative; cursor: pointer; }
+.pl-btn .mv-tag, .pl-next .mv-tag { top: -12px; left: 50%; transform: translateX(-50%); }
 .pl-vol { display: inline-flex; align-items: center; gap: 12px; margin-left: 10px; }
 .pl-vol .mova-seek { width: 130px; }
 .pl-sp { flex: 1; }
-.pl-next { display: inline-flex; align-items: center; gap: 10px; height: 60px; padding: 0 26px; border-radius: 30px; font-family: var(--font-ui); font-size: 19px; font-weight: 800; color: var(--text); background: rgba(28, 24, 38, 0.86); border: 1px solid rgba(255, 255, 255, 0.16); }
+.pl-next { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 20px; border-radius: 23px; font-family: var(--font-ui); font-size: 16px; font-weight: 800; color: var(--text); background: rgba(28, 24, 38, 0.86); border: 1px solid rgba(255, 255, 255, 0.16); }
 .pl-keys { position: absolute; right: 96px; bottom: 290px; z-index: 3; display: flex; gap: 18px; padding: 10px 20px; border-radius: 22px; background: rgba(22, 19, 30, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); font-family: var(--font-ui); font-size: 15px; font-weight: 700; color: var(--on-video-muted, #cfc6e2); }
 .pl-keys .mova-key { margin-right: 6px; }
 .pl-upnext { position: absolute; right: 96px; bottom: 300px; z-index: 4; width: 520px; display: flex; gap: 20px; padding: 18px; border-radius: 28px; background: rgba(24, 21, 32, 0.94); border: 2px solid rgba(214, 195, 255, 0.7); box-shadow: 0 0 0 4px rgba(185, 155, 255, 0.3), 0 0 30px rgba(150, 110, 255, 0.45), 0 20px 40px rgba(0, 0, 0, 0.6); }

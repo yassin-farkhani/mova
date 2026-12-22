@@ -23,6 +23,16 @@ export interface Track {
   selected: boolean;
 }
 
+/** One line of a player menu. */
+export interface MenuItem {
+  id: number | null;
+  name: string;
+  detail?: string;
+  checked: boolean;
+  /** A line above it. */
+  separated?: boolean;
+}
+
 export interface TrackLists {
   audio: Track[];
   subs: Track[];
@@ -72,6 +82,7 @@ const CODECS: Record<string, string> = {
 
 export function codecName(codec: string | null | undefined): string | undefined {
   if (!codec) return undefined;
+  if (codec.startsWith("pcm_")) return "PCM";
   return CODECS[codec] ?? codec.toUpperCase();
 }
 
@@ -103,3 +114,20 @@ export function parseTrackList(list: unknown): TrackLists {
     subs: [...subs.filter((t) => !t.external), ...subs.filter((t) => t.external)],
   };
 }
+
+/** The tracks as menu items, external files under a line; with "Off" first for subtitles. */
+export function trackItems(tracks: readonly Track[], allowOff = false): MenuItem[] {
+  const items: MenuItem[] = tracks.map((t, i) => ({
+    id: t.id,
+    name: t.name,
+    detail: t.detail,
+    checked: t.selected,
+    separated: t.external && !tracks[i - 1]?.external,
+  }));
+  return allowOff ? [{ id: null, name: "Off", checked: !tracks.some((t) => t.selected) }, ...items] : items;
+}
+
+const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+
+export const speedItems = (speed: number): MenuItem[] =>
+  SPEEDS.map((s) => ({ id: s, name: s === 1 ? "Normal" : `${s}×`, checked: Math.abs(s - speed) < 0.01 }));

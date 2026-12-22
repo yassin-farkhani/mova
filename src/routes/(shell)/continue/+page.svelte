@@ -40,14 +40,7 @@
 
   function start(item: InProgress | undefined) {
     const file = item && fileOf(item);
-    if (!file) return;
-    const from = { path: file.path, start: resumePoint(file), back: "Continue" };
-    if (item.kind === "movie") {
-      void play({ ...from, title: item.title, meta: item.entry.year.value?.toString() });
-    } else {
-      const code = episodeCode(item.next.season, item.next.episode);
-      void play({ ...from, title: item.next.episode.title.value, meta: code ? `${item.title} · ${code}` : item.title });
-    }
+    if (file) void play(file.path, "Continue", resumePoint(file));
   }
   const details = () => current && void goto(`/${current.kind === "movie" ? "movies" : "shows"}/${encodeURIComponent(current.key)}`);
 

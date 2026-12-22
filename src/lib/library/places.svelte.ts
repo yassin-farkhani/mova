@@ -29,7 +29,7 @@ export class Place<Filter, Sort> {
 }
 
 /** The movie last selected on each saga page. */
-export const sagasPlace = new Map<string, string>();
+export const sagasPlace = new SvelteMap<string, string>();
 
 /** The season and episode last chosen on each show page. */
 export const showsPages = new SvelteMap<string, { tab: string; episode?: string }>();

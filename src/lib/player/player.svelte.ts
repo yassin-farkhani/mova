@@ -1,14 +1,13 @@
 // The libmpv player in the main window. mpv draws below the WebView; this
-// module drives it and mirrors its state for the controls.
-//
-// Phase 1 talks to the plugin from the page. In phase 4 playback state and
-// progress move to Rust (CLAUDE.md, Architecture) and this becomes a thin view.
+// module drives it and mirrors its state for the controls. What is worth keeping
+// (progress, chosen tracks) is saved by Rust, src-tauri/src/playback.rs.
 
 import {
   command,
   destroy,
   getProperty,
   init,
+  listenEvents,
   observeProperties,
   setProperty,
   type MpvObservableProperty,
@@ -27,6 +26,8 @@ const OBSERVED = [
   ["demuxer-cache-time", "double", "none"],
   ["volume", "double"],
   ["mute", "flag"],
+  ["speed", "double"],
+  ["eof-reached", "flag", "none"],
   ["track-list", "node"],
   ["chapter-list", "node"],
   ["idle-active", "flag"],
@@ -50,7 +51,13 @@ class Player {
   buffered = $state(0);
   volume = $state(100);
   muted = $state(false);
+  speed = $state(1);
+  /** On the last picture, where mpv waits. */
+  ended = $state(false);
+  /** mpv could not open the file, or gave up on it. */
+  failed = $state(false);
   tracks: TrackLists = $state({ audio: [], subs: [] });
+  /** Where chapters start, without the first. */
   chapters: number[] = $state([]);
   title = $state("");
   /** Diagnostics for docs/player-proof.md. */
@@ -59,7 +66,7 @@ class Player {
   size = $state("");
   positionEventsPerSecond = $state(0);
 
-  #unlisten: UnlistenFn | undefined;
+  #unlisten: UnlistenFn[] = [];
   #timer: ReturnType<typeof setInterval> | undefined;
   #rawPosition = 0;
   #positionEvents = 0;
@@ -68,7 +75,10 @@ class Player {
 
   async start() {
     if (this.ready) return;
-    this.#unlisten = await observeProperties(OBSERVED, ({ name, data }) => {
+    const failures = await listenEvents((event) => {
+      if (event.event === "end-file" && event.reason === "error") this.failed = true;
+    });
+    const changes = await observeProperties(OBSERVED, ({ name, data }) => {
       switch (name) {
         case "pause":
           this.paused = data;
@@ -91,11 +101,17 @@ class Player {
         case "mute":
           this.muted = data;
           break;
+        case "speed":
+          this.speed = data;
+          break;
+        case "eof-reached":
+          this.ended = data ?? false;
+          break;
         case "track-list":
           this.tracks = parseTrackList(data);
           break;
         case "chapter-list":
-          this.chapters = Array.isArray(data) ? data.map((c: { time: number }) => c.time) : [];
+          this.chapters = Array.isArray(data) ? data.map((c: { time: number }) => c.time).filter((time) => time > 0) : [];
           break;
         case "idle-active":
           if (data) this.active = false;
@@ -115,6 +131,7 @@ class Player {
           break;
       }
     });
+    this.#unlisten = [failures, changes];
     // An instance left by a page reload would skip init and never re-send its
     // current state, so start from a fresh one.
     await destroy();
@@ -143,6 +160,7 @@ class Player {
   /** Opens a file, optionally at a saved position in seconds. */
   async open(path: string, start?: number) {
     await this.start();
+    this.failed = this.ended = false;
     const args: (string | number)[] = [path];
     if (start && start > 0) args.push("replace", -1, `start=${start}`);
     await command("loadfile", args);
@@ -183,6 +201,7 @@ class Player {
   }
 
   volumeBy = (step: number) => this.setVolume(this.volume + step * VOLUME_STEP);
+  setSpeed = (speed: number) => setProperty("speed", speed);
   toggleMute = () => setProperty("mute", !this.muted);
   // Track ids go as strings: the wrapper sends JS numbers as doubles, which
   // mpv refuses for aid and sid.
@@ -198,8 +217,8 @@ class Player {
       await destroy();
     } finally {
       // Last, since mpv still reports while it closes.
-      this.#unlisten?.();
-      this.#unlisten = undefined;
+      this.#unlisten.forEach((unlisten) => unlisten());
+      this.#unlisten = [];
       this.ready = false;
       this.#closing = false;
     }

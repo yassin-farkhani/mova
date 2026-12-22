@@ -8,11 +8,11 @@
   import { turnPage } from "#lib/motion/paging.ts";
   import { pushWaves, SECTION_COLUMNS } from "#lib/motion/waves.ts";
   import { currentBack, focusContent, plainKey, routeKey } from "#lib/nav/layers.svelte.ts";
-  import { notice } from "#lib/nav/notice.svelte.ts";
+  import { notice, notify } from "#lib/nav/notice.svelte.ts";
   import { askingToQuit, askToQuit } from "#lib/nav/quit.svelte.ts";
   import { sectionIndex, stepSection } from "#lib/nav/sections.ts";
   import { follow, isPage } from "#lib/nav/trail.svelte.ts";
-  import { leavePlayer, playing } from "#lib/player/playing.svelte.ts";
+  import { leavePlayer, playing, playNext, upNext } from "#lib/player/playing.svelte.ts";
   import { player } from "#lib/player/player.svelte.ts";
   import PlayerView from "#lib/player/PlayerView.svelte";
   import QuitDialog from "#lib/panels/QuitDialog.svelte";
@@ -51,6 +51,12 @@
 
   $effect(() => {
     document.documentElement.toggleAttribute("data-keycaps", appearance.keys);
+  });
+
+  $effect(() => {
+    if (!player.failed) return;
+    void leavePlayer();
+    notify("Mova cannot play this video. The file may be damaged");
   });
 
   /** ← and → move along the dock, ↑ goes back to the screen. */
@@ -154,7 +160,9 @@
   </Stage>
 </div>
 
-{#if video}<PlayerView title={video.title} meta={video.meta} backLabel={video.back} onexit={leavePlayer} />{/if}
+{#if video}
+  <PlayerView title={video.title} meta={video.meta} backLabel={video.back} next={upNext()} onnext={() => void playNext()} onexit={leavePlayer} />
+{/if}
 
 <style>
   /* The screens wait behind the player as they were left. */

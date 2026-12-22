@@ -4,6 +4,7 @@
   // use backdrop-filter: the WebView cannot see the video below it.
   import { onMount } from "svelte";
   import { cubicIn } from "svelte/easing";
+  import Icon from "#lib/components/Icon.svelte";
   import Stage from "#lib/components/Stage.svelte";
   import WindowButtons from "#lib/components/WindowButtons.svelte";
   import { isFullscreen, onFullscreenChange, setFullscreen } from "#lib/api/window.ts";
@@ -12,24 +13,32 @@
   import { formatTime } from "./format.ts";
   import { SEEK_STEP, SEEK_STEP_LONG } from "./options.ts";
   import SeekBar from "./SeekBar.svelte";
+  import type { NextVideo } from "#lib/library/videos.ts";
   import TrackMenu from "./TrackMenu.svelte";
+  import { speedItems, trackItems } from "./tracks.ts";
 
   let {
     title,
     meta = "",
     backLabel,
+    next,
+    onnext,
     onexit,
   }: {
     title?: string;
     meta?: string;
     backLabel: string;
+    /** The next episode, or the next movie of a saga. */
+    next?: NextVideo;
+    onnext: () => void;
     onexit: () => void;
   } = $props();
 
   /** --duration-idle: controls and cursor hide after this long without input. */
   const IDLE_MS = 3000;
 
-  let menu: "audio" | "subs" | null = $state(null);
+  type Menu = "audio" | "subs" | "speed";
+  let menu: Menu | null = $state(null);
   let trackMenu: TrackMenu | undefined = $state();
   let playButton: HTMLButtonElement | undefined = $state();
   let backButton: HTMLButtonElement | undefined = $state();
@@ -55,7 +64,7 @@
   }
 
   const toggleFullscreen = () => setFullscreen(!fullscreen);
-  const toggleMenu = (which: "audio" | "subs") => (menu = menu === which ? null : which);
+  const toggleMenu = (which: Menu) => (menu = menu === which ? null : which);
 
   /** A held key would restart the ripple before it is ever seen. */
   const RIPPLE_GAP_MS = 300;
@@ -117,6 +126,9 @@
         break;
       case "s":
         toggleMenu("subs");
+        break;
+      case "n":
+        if (next) onnext();
         break;
       case "Escape":
         if (menu) menu = null;
@@ -191,9 +203,11 @@
       <div class="pl-tracks" out:sinkAway>
         {#key menu}
           {#if menu === "audio"}
-            <TrackMenu bind:this={trackMenu} header="Audio" tracks={player.tracks.audio} onpick={(id) => id !== null && void player.setAudio(id)} />
+            <TrackMenu bind:this={trackMenu} header="Audio" items={trackItems(player.tracks.audio)} onpick={(id) => id !== null && void player.setAudio(id)} />
+          {:else if menu === "subs"}
+            <TrackMenu bind:this={trackMenu} header="Subtitles" items={trackItems(player.tracks.subs, true)} onpick={(id) => void player.setSubtitle(id)} />
           {:else}
-            <TrackMenu bind:this={trackMenu} header="Subtitles" tracks={player.tracks.subs} allowOff onpick={(id) => void player.setSubtitle(id)} />
+            <TrackMenu bind:this={trackMenu} header="Speed" items={speedItems(player.speed)} onpick={(id) => id !== null && void player.setSpeed(id)} />
           {/if}
         {/key}
       </div>
@@ -244,6 +258,14 @@
 
         <span class="pl-sp"></span>
 
+        {#if next}
+          <button class="pl-next" onclick={onnext}>
+            {next.kind === "movie" ? "Next movie" : "Next episode"}
+            <Icon name="right" size={20} />
+            <span class="mv-tag">N</span>
+          </button>
+        {/if}
+
         <button class={["pl-btn", { "is-on": menu === "audio" }]} aria-label="Audio" aria-expanded={menu === "audio"} onclick={() => toggleMenu("audio")}>
           <img class="mova-gicon" src="/brand/icons/audio-tracks.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">A</span>
@@ -251,6 +273,9 @@
         <button class={["pl-btn", { "is-on": menu === "subs" }]} aria-label="Subtitles" aria-expanded={menu === "subs"} onclick={() => toggleMenu("subs")}>
           <img class="mova-gicon" src="/brand/icons/subtitles.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">S</span>
+        </button>
+        <button class={["pl-btn", { "is-on": menu === "speed" || player.speed !== 1 }]} aria-label="Speed" aria-expanded={menu === "speed"} onclick={() => toggleMenu("speed")}>
+          <img class="mova-gicon" src="/brand/icons/playback-speed.png" width="44" height="44" alt="" draggable="false" />
         </button>
         <button class={["pl-btn", { "is-on": fullscreen }]} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} onclick={() => void toggleFullscreen()}>
           <img class="mova-gicon" src="/brand/icons/fullscreen.png" width="44" height="44" alt="" draggable="false" />
@@ -311,15 +336,25 @@
   .pl-tracks {
     transform-origin: 80% 100%;
   }
-  .pl-btn {
+  .pl-btn,
+  .pl-next {
     outline: none;
-    padding: 0;
     transition:
       transform 260ms var(--ease-spring),
       box-shadow 200ms var(--ease-out);
   }
+  .pl-btn {
+    padding: 0;
+  }
   .pl-btn:hover {
     transform: translateY(-4px) scale(1.06);
+  }
+  .pl-next:hover {
+    transform: translateY(-3px) scale(1.03);
+  }
+  .pl-next:active {
+    transform: scale(0.95);
+    transition-duration: var(--duration-press);
   }
   .pl-btn.pl-btn:active,
   .pl-btn:global(.is-pressed) {
@@ -327,7 +362,9 @@
     transition-duration: var(--duration-press);
   }
   .pl-btn:hover,
-  .pl-btn:focus-visible {
+  .pl-btn:focus-visible,
+  .pl-next:hover,
+  .pl-next:focus-visible {
     box-shadow:
       0 0 0 4px #c9b2ff,
       0 0 26px rgba(150, 110, 255, 0.7),

@@ -1,7 +1,7 @@
 <script lang="ts">
   // A saga: its movies in order, and the one to go on with
   // (design/mockups/saga.html).
-  import { onMount, untrack } from "svelte";
+  import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { imageUrl } from "#lib/api/images.ts";
   import type { Movie, Saga } from "#lib/api/library.ts";
@@ -31,14 +31,11 @@
   const next = $derived(nextMovie(movies));
 
   /** The movie last chosen here, else the one to go on with. */
-  let chosen: string | undefined = $state(untrack(() => sagasPlace.get(saga.key)));
+  const chosen = $derived(sagasPlace.get(saga.key));
   const selected = $derived(Math.max(0, movies.findIndex((m) => m.key === (chosen ?? next?.key))));
   const current = $derived(movies[selected]);
 
-  function choose(index: number) {
-    chosen = movies[index].key;
-    sagasPlace.set(saga.key, chosen);
-  }
+  const choose = (index: number) => sagasPlace.set(saga.key, movies[index].key);
 
   const chips = $derived(
     toChips([
@@ -53,7 +50,7 @@
   const overview = $derived(saga.overview.value ?? movies[0]?.overview.value ?? null);
 
   function start(movie: Movie | undefined, fromStart = false) {
-    if (movie?.file) void play({ path: movie.file.path, title: movie.title.value, meta: title, back: title, start: fromStart ? undefined : resumePoint(movie.file) });
+    if (movie?.file) void play(movie.file.path, title, fromStart ? undefined : resumePoint(movie.file));
   }
   const edit = () => (panel = "edit");
   const actions: Action[] = $derived([

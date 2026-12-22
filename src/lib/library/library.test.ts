@@ -7,6 +7,7 @@ import { arrangeMovies, filterCount, following, MOVIE_FILTERS, newSince } from "
 import { arrangeShows, newEpisodes, seasonCount, showShare } from "./shows.ts";
 import { groupHits, moveInResults } from "./search.ts";
 import { searchName, seasonChoices, suggestNumbers } from "./review.ts";
+import { videoAfter, videoAt } from "./videos.ts";
 import { inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
 
 const DAY = 24 * 60 * 60;
@@ -269,4 +270,29 @@ test("F and the menu step through the filters and wrap around", () => {
   assert.equal(following(MOVIE_FILTERS, "all").id, "new");
   assert.equal(following(MOVIE_FILTERS, "sagas").id, "all");
   assert.equal(following(MOVIE_FILTERS, "all", -1).id, "sagas");
+});
+
+test("the player knows a video by its file and what comes after it", () => {
+  const named = (path: string): VideoFile => ({ ...file(), path });
+  const night = show("Night Harbor", [[null, null], [null], [null]]);
+  night.seasons[0].number = 0;
+  night.seasons[1].number = 1;
+  night.seasons[2].number = 2;
+  night.seasons.forEach((season, s) => season.episodes.forEach((episode, e) => (episode.file = named(`s${s}e${e + 1}`))));
+  const first = movie("Dune", 2021, { file: named("dune1") });
+  const second = movie("Dune: Part Two", 2024, { file: named("dune2") });
+  const all: Library = { movies: [single("Drive", 2011, { file: named("drive") }), saga("Dune", [first, movie("Lost", 2022, { file: null }), second])], shows: [night] };
+
+  assert.deepEqual(videoAt(all, "s2e1"), { path: "s2e1", title: "Episode 1", meta: "Night Harbor · S2 E1", owner: night.key });
+  assert.equal(videoAt(all, "drive")?.meta, "2011 · 1 h 40 min");
+  assert.equal(videoAt(all, "gone"), undefined);
+
+  const after = (path: string) => videoAfter(all, path)?.path;
+  assert.equal(after("s1e1"), "s2e1");
+  assert.equal(after("s2e1"), undefined);
+  assert.equal(after("s0e1"), "s0e2");
+  assert.equal(after("s0e2"), undefined);
+  assert.equal(after("dune1"), "dune2");
+  assert.equal(after("dune2"), undefined);
+  assert.equal(after("drive"), undefined);
 });

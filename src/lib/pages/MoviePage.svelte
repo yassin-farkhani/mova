@@ -48,7 +48,7 @@
     ]),
   );
 
-  const start = (at?: number) => path && void play({ path, title, meta: movie.year.value?.toString(), back: title, start: at });
+  const start = (at?: number) => path && void play(path, title, at);
   const edit = () => (panel = "edit");
   const actions: Action[] = $derived([
     ...(path ? [{ text: resume === undefined ? "Play" : `Resume from ${formatTime(resume)}`, icon: "play" as const, primary: true, run: () => start(resume) }] : []),

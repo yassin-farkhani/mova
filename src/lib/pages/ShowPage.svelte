@@ -80,13 +80,11 @@
     ]),
   );
 
-  function start(episode: Episode | undefined, season: Season | undefined) {
-    if (!episode?.file) return;
-    const code = episodeCode(season, episode);
-    void play({ path: episode.file.path, title: episode.title.value, meta: code ? `${title} · ${code}` : title, back: title, start: resumePoint(episode.file) });
+  function start(episode: Episode | undefined) {
+    if (episode?.file) void play(episode.file.path, title, resumePoint(episode.file));
   }
-  const startNext = () => start(next?.episode, next?.season);
-  const startFirst = () => start(first?.episode, first?.season);
+  const startNext = () => start(next?.episode);
+  const startFirst = () => start(first?.episode);
 
   const edit = () => (panel = "edit");
   const actions: Action[] = $derived([
@@ -122,7 +120,7 @@
           { key: "E", text: "Edit", run: edit },
         ],
         right: [
-          ...(current ? [{ key: "Enter", text: resumePoint(current.file) === undefined ? "Play" : "Resume", run: () => start(current, tab.season) }] : []),
+          ...(current ? [{ key: "Enter", text: resumePoint(current.file) === undefined ? "Play" : "Resume", run: () => start(current) }] : []),
           { key: "M", text: "Menu", run: () => (panel = "menu") },
         ],
       }),
@@ -185,7 +183,7 @@
     height={270}
     underTop={844}
     onselect={choose}
-    onopen={(episode) => start(episode, tab.season)}
+    onopen={start}
     name={(e) => `${e.number === null ? "" : `Episode ${e.number}, `}${e.title.value}${isWatched(e.file) ? ", watched" : ""}`}
   >
     {#snippet tile(episode: Episode, isSelected: boolean)}
