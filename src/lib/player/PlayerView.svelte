@@ -248,7 +248,6 @@
             value={player.position}
             max={player.duration}
             buffered={player.buffered}
-            ticks={player.chapters}
             bubble={formatTime}
             onchange={(v) => void player.seekTo(v)}
           />

@@ -18,7 +18,7 @@ import { mpvOptions, VOLUME_STEP } from "./options.ts";
 import type { TrackChoice } from "#lib/api/playback.ts";
 import { parseTrackList, sameTrack, type TrackLists } from "./tracks.ts";
 
-// Node properties (track-list, chapter-list) are only ever observed: a one-off
+// Node properties (track-list) are only ever observed: a one-off
 // getProperty(name, "node") crashes the app with libmpv-wrapper 0.1.1
 // (docs/player-proof.md, Findings).
 const OBSERVED = [
@@ -31,7 +31,6 @@ const OBSERVED = [
   ["speed", "double"],
   ["eof-reached", "flag", "none"],
   ["track-list", "node"],
-  ["chapter-list", "node"],
   ["idle-active", "flag"],
   ["hwdec-current", "string", "none"],
   ["video-codec", "string", "none"],
@@ -59,8 +58,6 @@ class Player {
   /** mpv could not open the file, or gave up on it. */
   failed = $state(false);
   tracks: TrackLists = $state({ audio: [], subs: [] });
-  /** Where chapters start, without the first. */
-  chapters: number[] = $state([]);
   title = $state("");
   /** Diagnostics for docs/player-proof.md. */
   hwdec = $state("");
@@ -117,9 +114,6 @@ class Player {
         case "track-list":
           this.tracks = parseTrackList(data);
           this.#applyChoice();
-          break;
-        case "chapter-list":
-          this.chapters = Array.isArray(data) ? data.map((c: { time: number }) => c.time).filter((time) => time > 0) : [];
           break;
         case "idle-active":
           if (data) this.active = false;

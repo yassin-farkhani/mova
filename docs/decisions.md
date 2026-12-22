@@ -60,3 +60,7 @@ Scanning, matching, images and probing run one after another on one thread with 
 ## When a TMDB match is applied without asking
 
 The name has to be the same (ignoring case, accents, punctuation and a leading article) and the year equal or one apart. A second title with the same name sends it to review, unless it has fifty times fewer votes. When the year fits but the name does not, Mova asks TMDB for the title's other names, so folders in another language also match. Everything else waits in the review queue with up to five candidates.
+
+## No chapter marks on the seek bar
+
+The mockups show a mark where each chapter starts. Some films have around sixty, which reads as noise over the picture, so the bar stays clean.

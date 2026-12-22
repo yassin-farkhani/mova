@@ -1,12 +1,11 @@
 <script lang="ts">
   // A bar over video (design/components/SeekBar.md): track, buffered range,
-  // violet fill, chapter ticks, pearl thumb and a bubble under the pointer.
-  // Also the volume bar, without buffer, ticks or bubble.
+  // violet fill, pearl thumb and a bubble under the pointer.
+  // Also the volume bar, without buffer or bubble.
   let {
     value,
     max,
     buffered = 0,
-    ticks = [],
     label,
     bubble,
     onchange,
@@ -14,7 +13,6 @@
     value: number;
     max: number;
     buffered?: number;
-    ticks?: number[];
     label: string;
     /** Text for the bubble at a value under the pointer; no bubble when missing. */
     bubble?: (value: number) => string;
@@ -67,7 +65,6 @@
   <div class="mova-seek__track">
     {#if buffered > 0}<div class="mova-seek__buffer" style:width="{pct(buffered)}%"></div>{/if}
     <div class="mova-seek__fill" style:width="{pct(shown)}%"></div>
-    {#each ticks as t, i (i)}<span class="mova-seek__tick" style:left="{pct(t)}%"></span>{/each}
   </div>
   <span class="mova-seek__thumb" style:left="{pct(shown)}%"></span>
   {#if bubble && hover !== null}
