@@ -70,8 +70,10 @@
   $effect(() => {
     if (heroId === undefined) return;
     void selected;
-    settled = !motionOn();
-    if (settled) return;
+    // Not read back from `settled`: that would make this effect restart itself.
+    const moving = motionOn();
+    settled = !moving;
+    if (!moving) return;
     const timer = setTimeout(() => (settled = true), SETTLE_MS);
     return () => clearTimeout(timer);
   });
