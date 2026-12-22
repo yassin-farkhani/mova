@@ -517,6 +517,28 @@ impl Snapshot {
         Some(seasons.keys().copied().filter(|n| *n > 0).collect())
     }
 
+    /// Whether the owner has a season or episode that TMDB did not list when it
+    /// was last asked.
+    pub fn has_unlisted_episodes(&self, show: &Item) -> bool {
+        let Some(id) = self.tmdb_id(show) else {
+            return false;
+        };
+        let listed = self.seasons.get(&id);
+        self.show_tree(&show.key).seasons.iter().any(|season| {
+            let Some(number) = season.number else {
+                return false;
+            };
+            match listed.and_then(|seasons| seasons.get(&number)) {
+                None => true,
+                Some(tmdb) => season
+                    .episodes
+                    .iter()
+                    .filter_map(|e| self.number(e))
+                    .any(|episode| i64::from(episode) > tmdb.episode_count),
+            }
+        })
+    }
+
     pub fn image(&self, kind: &str, tmdb_path: Option<&str>) -> Option<String> {
         self.images
             .get(&(tmdb_path?.to_owned(), kind.to_owned()))

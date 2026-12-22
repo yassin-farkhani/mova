@@ -81,7 +81,7 @@ struct Video {
     file: FoundFile,
 }
 
-fn split_extension(name: &str) -> Option<(&str, String)> {
+pub fn split_extension(name: &str) -> Option<(&str, String)> {
     let (stem, extension) = name.rsplit_once('.')?;
     Some((stem, extension.to_lowercase()))
 }

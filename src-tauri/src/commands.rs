@@ -83,7 +83,12 @@ pub async fn set_watch_folder(app: AppHandle, on: bool) -> Result<()> {
 /// Checks the key with TMDB and stores it if it works.
 #[tauri::command]
 pub async fn set_tmdb_key(app: AppHandle, key: String) -> Result<()> {
-    run(app, move |mova| mova.tmdb.set_key(TmdbKey::parse(&key)?)).await
+    run(app, move |mova| {
+        mova.tmdb.set_key(TmdbKey::parse(&key)?)?;
+        // Everything that waited for a key.
+        mova.send(Job::ScanAll)
+    })
+    .await
 }
 
 #[tauri::command]

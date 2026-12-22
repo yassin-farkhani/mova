@@ -240,6 +240,18 @@ pub fn title(raw: &str) -> Title {
     }
 }
 
+/// The name of a saga without the words that only say it is one.
+pub fn saga_name(name: &str) -> &str {
+    let mut name = name.trim();
+    for word in ["collection", "saga", "trilogy", "duology", "quadrilogy"] {
+        let cut = name.len().saturating_sub(word.len());
+        if cut > 0 && name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(word) {
+            name = name[..cut].trim_end();
+        }
+    }
+    name
+}
+
 /// Splits a name into lowercase words of letters and digits.
 fn words(text: &str) -> Vec<String> {
     text.to_lowercase()

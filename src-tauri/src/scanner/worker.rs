@@ -12,7 +12,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::probe::{self, Prober};
-use super::{store, walk};
+use super::{enrich, store, walk};
 use crate::error::{Error, Result};
 use crate::state::Mova;
 use crate::{library, settings};
@@ -51,6 +51,8 @@ pub struct Worker {
     done: usize,
     problem: Option<String>,
     changed: bool,
+    /// TMDB failed or there is no key: do not ask again during this scan.
+    offline: bool,
     last_event: Instant,
     prober: Prober,
 }
@@ -67,6 +69,7 @@ impl Worker {
             done: 0,
             problem: None,
             changed: false,
+            offline: false,
             last_event: Instant::now(),
         }
     }
@@ -98,8 +101,10 @@ impl Worker {
     }
 
     fn start(&mut self, job: Job) {
-        if self.urgent.is_empty() && self.queue.is_empty() {
+        let idle = self.urgent.is_empty() && self.queue.is_empty();
+        if idle || matches!(job, Job::ScanAll) {
             self.problem = None;
+            self.offline = false;
         }
         let result = match job {
             Job::ScanAll => self.scan_all(),
@@ -173,7 +178,33 @@ impl Worker {
 
     /// Everything about an entry that takes time.
     fn complete(&mut self, key: &str) -> Result<()> {
+        let result = self.ask_tmdb(key);
+        self.note(result);
         self.probe(key)
+    }
+
+    fn ask_tmdb(&mut self, key: &str) -> Result<()> {
+        let app = self.app.clone();
+        let tmdb = &app.state::<Mova>().tmdb;
+        if self.offline || !tmdb.has_key() {
+            return Ok(());
+        }
+        let result = enrich::identify(&mut self.conn, tmdb, key)
+            .and_then(|identified| Ok(identified | enrich::describe(&mut self.conn, tmdb, key)?));
+        match result {
+            Ok(changed) => {
+                self.changed |= changed;
+                Ok(())
+            }
+            Err(error) => {
+                self.changed = true;
+                self.offline = matches!(
+                    error,
+                    Error::TmdbUnreachable(_) | Error::TmdbKeyRejected | Error::NoTmdbKey
+                );
+                Err(error)
+            }
+        }
     }
 
     fn probe(&mut self, key: &str) -> Result<()> {
