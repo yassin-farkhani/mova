@@ -13,6 +13,20 @@ pub enum Error {
     Invalid(String),
     #[error("Not found in the library: {0}")]
     NotFound(String),
+    #[error("Windows did not say where Mova can keep its data")]
+    NoAppFolder,
+    #[error("Windows Credential Manager failed: {0}")]
+    Credentials(#[from] keyring::Error),
+    #[error("There is no TMDB key yet")]
+    NoTmdbKey,
+    #[error("TMDB does not accept this key")]
+    TmdbKeyRejected,
+    #[error("TMDB does not have this title any more")]
+    TmdbMissing,
+    /// Never built from a raw `reqwest::Error`: its text carries the URL, and a
+    /// version 3 key travels in it.
+    #[error("TMDB could not be reached: {0}")]
+    TmdbUnreachable(String),
     #[error("The task stopped unexpectedly")]
     Background,
 }

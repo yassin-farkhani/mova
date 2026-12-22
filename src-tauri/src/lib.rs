@@ -1,8 +1,13 @@
+mod commands;
 pub mod db;
 pub mod error;
 pub mod library;
+mod secrets;
+mod settings;
+mod state;
 #[cfg(test)]
 mod testing;
+mod tmdb;
 
 use tauri::Manager;
 use tauri_plugin_window_state::StateFlags;
@@ -29,6 +34,22 @@ pub fn run() {
         )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_libmpv::init())
+        .setup(|app| {
+            let mova = state::Mova::new(app.handle())?;
+            app.manage(mova);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_settings,
+            commands::inspect_folder,
+            commands::set_mova_folder,
+            commands::set_watch_folder,
+            commands::set_tmdb_key,
+            commands::check_tmdb_key,
+            commands::delete_tmdb_key,
+            commands::skip_tmdb_key,
+            commands::open_tmdb_key_page,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

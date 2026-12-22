@@ -23,6 +23,14 @@ impl TempDir {
     pub fn path(&self) -> &Path {
         &self.0
     }
+
+    /// Creates a tiny file, with the folders it needs.
+    pub fn file(&self, relative: &str) -> PathBuf {
+        let path = self.0.join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, relative).unwrap();
+        path
+    }
 }
 
 impl Drop for TempDir {
