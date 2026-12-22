@@ -13,6 +13,7 @@
     disk,
     empty = "Nothing yet",
     kind = "text",
+    onopen,
     ondraft,
   }: {
     label: string;
@@ -22,13 +23,17 @@
     /** The name on disk, which no edit changes. */
     disk?: string;
     empty?: string;
-    kind?: "text" | "year" | "long";
+    /** "brief" is a long text in a short row. */
+    kind?: "text" | "year" | "number" | "long" | "brief";
+    /** Edits it somewhere else instead of here. */
+    onopen?: () => void;
     ondraft: (draft: Draft) => void;
   } = $props();
 
   const ORIGIN: Record<Source, string> = { folder: "From the folder", tmdb: "From TMDB", edited: "Edited in Mova" };
   const SAYS: Record<Source, string> = { folder: "The folder says", tmdb: "TMDB says", edited: "" };
 
+  const isLong = $derived(kind === "long" || kind === "brief");
   const view = $derived(viewField(sourced, draft));
   let typing = $state(false);
   let focused = $state(false);
@@ -51,7 +56,7 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
-    if (event.key === "Escape" || (event.key === "Enter" && !(kind === "long" && event.shiftKey))) {
+    if (event.key === "Escape" || (event.key === "Enter" && !(isLong && event.shiftKey))) {
       // Only ends the typing: the panel would close, or the button would be pressed again.
       event.preventDefault();
       event.stopPropagation();
@@ -68,15 +73,15 @@
 <div class={["mv-field", { "is-selected": focused, long: kind === "long" }]} onfocusin={() => (focused = true)} onfocusout={() => (focused = false)}>
   <div class="mv-field__text">
     <span class="mv-field__label">{label}{#if view.source === "edited"}<span class="mv-edited">Edited</span>{/if}</span>
-    {#if typing && kind === "long"}
-      <textarea bind:this={input} class="mova-well" aria-label={label} rows="8" value={view.text} {onkeydown} {onblur}></textarea>
+    {#if typing && isLong}
+      <textarea bind:this={input} class="mova-well" aria-label={label} rows={kind === "brief" ? 3 : 14} value={view.text} {onkeydown} {onblur}></textarea>
     {:else if typing}
       <input
         bind:this={input}
         class="mova-well"
         aria-label={label}
-        inputmode={kind === "year" ? "numeric" : undefined}
-        maxlength={kind === "year" ? 4 : undefined}
+        inputmode={kind === "text" ? undefined : "numeric"}
+        maxlength={kind === "text" ? undefined : 4}
         value={view.text}
         {onkeydown}
         {onblur}
@@ -87,12 +92,12 @@
     <span class="mv-field__from">
       {#if disk}
         On disk: <b>{disk}</b>
-      {:else if view.original?.text && kind !== "long"}
+      {:else if view.original?.text && !isLong}
         {SAYS[view.original.source]} <b>{view.original.text}</b>
       {:else if view.text}
         {ORIGIN[view.source]}
       {:else}
-        TMDB has none
+        {kind === "number" ? "Not in the file name" : "TMDB has none"}
       {/if}
     </span>
   </div>
@@ -100,7 +105,7 @@
     {#if view.source === "edited"}
       <button class="mova-btn mova-btn--quiet mova-ring" onclick={() => ondraft(null)}>Reset</button>
     {/if}
-    <button bind:this={button} class="mova-btn mova-ring" disabled={typing} onclick={edit}>{action}</button>
+    <button bind:this={button} class="mova-btn mova-ring" disabled={typing} onclick={onopen ?? edit}>{action}</button>
   </div>
 </div>
 
@@ -144,8 +149,8 @@
   .long .mv-field__value {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 9;
-    line-clamp: 9;
+    -webkit-line-clamp: 14;
+    line-clamp: 14;
     white-space: normal;
     font-size: 17px;
     line-height: 26px;

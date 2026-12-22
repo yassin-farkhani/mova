@@ -63,7 +63,7 @@ export function routeKey(event: KeyboardEvent, base: (event: KeyboardEvent) => b
 
 /** Moves the focus to the next or previous control inside `container`, wrapping around. */
 export function stepFocus(container: HTMLElement, step: 1 | -1) {
-  const stops = [...container.querySelectorAll<HTMLElement>("button, input, textarea")].filter((el) => !el.matches(":disabled") && el.tabIndex >= 0);
+  const stops = [...container.querySelectorAll<HTMLElement>("button, input, textarea, select")].filter((el) => !el.matches(":disabled") && el.tabIndex >= 0);
   if (stops.length === 0) return;
   const at = stops.indexOf(document.activeElement as HTMLElement);
   const from = at === -1 && step === -1 ? 0 : at;
