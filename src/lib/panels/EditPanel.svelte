@@ -7,6 +7,7 @@
   import { keepFolderName, pickMatch, saveEdits, type Candidate, type Edit, type Field } from "#lib/api/review.ts";
   import Icon from "#lib/components/Icon.svelte";
   import { plural } from "#lib/library/describe.ts";
+  import { seasonChoices } from "#lib/library/review.ts";
   import { stepFocus } from "#lib/nav/layers.svelte.ts";
   import EditField from "./EditField.svelte";
   import { byYear, episodeNumber, orderEdits, originalPlace, placeEdits, placeOf, toEdits, viewField, type Draft, type Draftable, type Place } from "./edits.ts";
@@ -142,10 +143,7 @@
   }
 
   // ---- Seasons ----
-  const seasonNumbers = $derived.by(() => {
-    const known = [...(show?.tmdbSeasons ?? []).map((s) => s.number), ...(show?.placed ?? []).map((p) => p.season ?? 0), show?.placed.length ?? 0];
-    return Array.from({ length: Math.max(1, ...known) }, (_, i) => i + 1);
-  });
+  const seasonNumbers = seasonChoices(show, show?.placed);
   /** The season "Edit episodes" opens: that of the row last used. */
   let seasonIndex = $state(0);
   const season = $derived(show?.seasons[seasonIndex]);

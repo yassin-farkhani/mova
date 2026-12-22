@@ -37,6 +37,7 @@
   let posters: Record<string, string> = $state({});
   let status = $state("");
   let row: HTMLDivElement;
+  let input: HTMLInputElement;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let latest = 0;
 
@@ -89,7 +90,8 @@
   });
 
   const tiles = () => [...row.querySelectorAll<HTMLElement>("button")];
-  export const focus = () => tiles()[Math.max(0, found.findIndex((c) => c === selected))]?.focus();
+  /** The chosen result, or the search while there is none. */
+  export const focus = () => (tiles()[Math.max(0, found.findIndex((c) => c === selected))] ?? input).focus();
 
   function onkeydown(event: KeyboardEvent) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -110,7 +112,7 @@
 
 <label class="mova-search mova-ring">
   <Icon name="search" size={24} />
-  <input bind:value={text} aria-label="Search TMDB" spellcheck="false" {oninput} onkeydown={onsearchkey} />
+  <input bind:this={input} bind:value={text} aria-label="Search TMDB" spellcheck="false" {oninput} onkeydown={onsearchkey} />
   <span class="mova-chip mova-chip--accent">TMDB</span>
 </label>
 <div class="results" role="toolbar" tabindex="-1" aria-label="Results" bind:this={row} {onkeydown}>

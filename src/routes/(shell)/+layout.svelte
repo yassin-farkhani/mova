@@ -80,7 +80,7 @@
         void goto("/continue");
         return true;
       case "r":
-        void goto("/review");
+        if (page.url.pathname !== "/review") void goto("/review");
         return true;
       case "Escape":
         if (page.url.pathname === "/movies") return false;
@@ -135,7 +135,7 @@
       <div class="drag" style:height="{DRAG_H}px" data-tauri-drag-region></div>
       {@render children()}
     </div>
-    {#if back}<BackEdge {...back} />{:else}<ContinueEdge />{/if}
+    {#if back}<BackEdge {...back} />{:else if page.url.pathname !== "/review"}<ContinueEdge />{/if}
     <StatusPill />
     <HintPills />
     <div bind:this={dock}><NavDock /></div>

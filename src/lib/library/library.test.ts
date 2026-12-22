@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Episode, Library, Movie, MovieEntry, Progress, Show, Track, VideoFile } from "#lib/api/library.ts";
+import type { ReviewItem } from "#lib/api/review.ts";
 import { audioFacts, episodeCode, formatLength, formatSize, movieLabel, sagaLabel, showLabel, showMeta, subtitleFacts, videoFacts, videoQuality, yearSpan } from "./describe.ts";
 import { arrangeMovies, filterCount, following, MOVIE_FILTERS, newSince } from "./movies.ts";
 import { arrangeShows, newEpisodes, seasonCount, showShare } from "./shows.ts";
+import { searchName, seasonChoices, suggestNumbers } from "./review.ts";
 import { inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
 
 const DAY = 24 * 60 * 60;
@@ -186,6 +188,19 @@ test("shows filter by what is being watched and move up with new episodes", () =
   assert.equal(titles(arrangeShows(shows, "all", "recent")), "C, A, B");
   assert.equal(newEpisodes(fresh, NOW - 2 * DAY), 1);
   assert.equal(newEpisodes(watching, NOW - 2 * DAY), 0);
+});
+
+test("review suggests free episode numbers, seasons and a name to search for", () => {
+  const harbor = show("Harbor", [[null, null, null, null], [null]]);
+  const [, , fog, pier] = harbor.seasons[0].episodes;
+  harbor.seasons[0].episodes[1].number = 3;
+  fog.number = pier.number = null;
+  const files = [fog, pier].map((e) => ({ key: e.key, name: e.key }));
+  const item: ReviewItem = { kind: "episodes", key: harbor.key, folder: "", title: "harbor.2012", reason: { kind: "noEpisodeNumber" }, candidates: [], files };
+  assert.deepEqual(Object.values(suggestNumbers(harbor, item)), ["2", "4"]);
+  assert.deepEqual(seasonChoices(harbor), [1, 2, 3]);
+  assert.deepEqual(seasonChoices({ ...harbor, tmdbSeasons: [{ number: 5, episodes: 1 }] }), [1, 2, 3, 4, 5]);
+  assert.equal(searchName({ movies: [], shows: [harbor] }, item), "Harbor");
 });
 
 test("in progress lists halfway movies, also in sagas, and started shows", () => {
