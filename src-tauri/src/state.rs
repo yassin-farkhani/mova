@@ -10,6 +10,7 @@ use tauri::{AppHandle, Manager};
 use crate::db;
 use crate::error::{Error, Result};
 use crate::images::Images;
+use crate::playback::Playback;
 use crate::scanner::worker::{Job, ScanStatus};
 use crate::tmdb::Tmdb;
 
@@ -19,6 +20,7 @@ pub struct Mova {
     pub image_dir: PathBuf,
     pub tmdb: Tmdb,
     pub images: Images,
+    pub playback: Playback,
     jobs: Sender<Job>,
     scan: Mutex<ScanStatus>,
 }
@@ -37,6 +39,7 @@ impl Mova {
             image_dir,
             tmdb: Tmdb::new()?,
             images: Images::new()?,
+            playback: Playback::default(),
             jobs,
             scan: Mutex::default(),
         })

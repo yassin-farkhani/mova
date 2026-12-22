@@ -10,6 +10,7 @@
   import { isFullscreen, onFullscreenChange, setFullscreen } from "#lib/api/window.ts";
   import { CLOSE_MS, motionOn, press } from "#lib/motion/motion.ts";
   import { player } from "./player.svelte.ts";
+  import { pickAudio, pickSubtitle } from "./playing.svelte.ts";
   import { formatTime } from "./format.ts";
   import { SEEK_STEP, SEEK_STEP_LONG } from "./options.ts";
   import SeekBar from "./SeekBar.svelte";
@@ -203,9 +204,9 @@
       <div class="pl-tracks" out:sinkAway>
         {#key menu}
           {#if menu === "audio"}
-            <TrackMenu bind:this={trackMenu} header="Audio" items={trackItems(player.tracks.audio)} onpick={(id) => id !== null && void player.setAudio(id)} />
+            <TrackMenu bind:this={trackMenu} header="Audio" items={trackItems(player.tracks.audio)} onpick={(id) => id !== null && pickAudio(id)} />
           {:else if menu === "subs"}
-            <TrackMenu bind:this={trackMenu} header="Subtitles" items={trackItems(player.tracks.subs, true)} onpick={(id) => void player.setSubtitle(id)} />
+            <TrackMenu bind:this={trackMenu} header="Subtitles" items={trackItems(player.tracks.subs, true)} onpick={pickSubtitle} />
           {:else}
             <TrackMenu bind:this={trackMenu} header="Speed" items={speedItems(player.speed)} onpick={(id) => id !== null && void player.setSpeed(id)} />
           {/if}

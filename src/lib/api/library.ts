@@ -35,6 +35,8 @@ export interface Info {
   artEdited: boolean;
   /** Unix seconds. */
   addedAt: number;
+  /** When the owner took it off Continue, if they did. */
+  removedAt: number | null;
 }
 
 export interface Progress {
@@ -179,8 +181,6 @@ export const getLibrary = () => invoke<Library>("get_library");
 export const getMovie = (key: string) => invoke<MovieEntry>("get_movie", { key });
 export const getShow = (key: string) => invoke<Show>("get_show", { key });
 export const fileTracks = (path: string) => invoke<Track[]>("file_tracks", { path });
-/** Where a video is on disk, for the player. Rejects if it is gone. */
-export const videoPath = (path: string) => invoke<string>("video_path", { path });
 
 export const searchLibrary = (text: string) => invoke<SearchHit[]>("search_library", { text });
 

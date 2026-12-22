@@ -39,8 +39,8 @@ Ask before adding any dependency that is not listed here.
 
 - **Rust owns state and I/O**: database, scanning, watching, TMDB, image cache, playback state and progress. The frontend renders state and sends commands.
 - **IPC**: thin `#[tauri::command]` functions returning typed serde DTOs. One `thiserror` error enum serialised to a message. Mirror every DTO in `src/lib/api/` and only call `invoke()` from there.
-- **Events** Rust → UI: `library://scan-progress`, `library://changed`, `review://changed`, `player://state`.
-- **Playback** runs through libmpv inside the main window: the window is solid black (`transparent: false`, so the desktop never shows through), mpv draws below the WebView, whose own background is transparent, and the page turns transparent while a video plays. Nothing may use `backdrop-filter` over the video (the WebView cannot see it): player UI uses solid or gradient fills, as in the player mockups. Rust saves progress every 5 s, on pause and on stop.
+- **Events** Rust → UI: `library://scan-progress`, `library://changed`, `review://changed`. The player's own events come from the libmpv plugin.
+- **Playback** runs through libmpv inside the main window: the window is solid black (`transparent: false`, so the desktop never shows through), mpv draws below the WebView, whose own background is transparent, and the page turns transparent while a video plays. Nothing may use `backdrop-filter` over the video (the WebView cannot see it): player UI uses solid or gradient fills, as in the player mockups. Rust listens to the same mpv events as the page and saves progress every 5 s, on pause, on stop and when the window closes (`playback.rs`).
 - **Video files and folders are read-only.** Never write, rename, move or delete anything under the Mova folder, except creating `Movies` and `Shows` when they are missing.
 - **Edits stay in Mova**: every user edit (name, year, overview, match, images, season or episode number, saga order, "not part of the show") is an override row in the database, applied on top of what the folders and TMDB say. Resetting a field deletes its override.
 - **Identity**: every item is keyed by its path relative to the Mova folder (folder for movies-in-folders, sagas, shows and seasons; file for movies and episodes), plus size and mtime for files. Overrides use the same key so they survive rescans.
@@ -95,7 +95,7 @@ Everything visual comes from `design/`. Read `design/README.md` and `design/comp
 
 ## Player defaults
 
-Audio and subtitles in English (`alang=eng,en`, `slang=eng,en`, subtitles on). `hwdec=auto-safe` (d3d11va on the Iris Xe; the Windows graphics preference for Mova should be "Power saving"). `keep-open=yes`. External subtitles next to the file are loaded (`sub-auto=fuzzy`). A movie or episode counts as watched past 92 % or with less than 3 minutes left. At the end of an episode, "Up next" counts down 10 s and plays the next one.
+Audio and subtitles in English (`alang=eng,en`, `slang=eng,en`, subtitles on). `hwdec=auto-safe` (d3d11va on the Iris Xe; the Windows graphics preference for Mova should be "Power saving"). `keep-open=yes`. External subtitles next to the file are loaded (`sub-auto=fuzzy`). A movie or episode counts as watched past 92 % or with less than 3 minutes left (the second only from 20 minutes long). The first 10 s are only a look and are not saved. The audio and subtitles the owner picks are remembered per movie and per show. At the end of an episode, "Up next" counts down 10 s and plays the next one.
 
 ## Conventions
 

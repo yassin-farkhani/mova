@@ -4,6 +4,7 @@ mod error;
 mod images;
 mod library;
 mod names;
+mod playback;
 mod review;
 mod scanner;
 mod secrets;
@@ -15,7 +16,7 @@ mod tmdb;
 mod updates;
 
 use scanner::worker::{Job, Worker};
-use tauri::Manager;
+use tauri::{Listener, Manager, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -47,11 +48,22 @@ pub fn run() {
             // What changed while Mova was closed.
             mova.send(Job::ScanAll)?;
             app.manage(mova);
+            let player = app.handle().clone();
+            app.listen_any(playback::EVENT, move |event| {
+                playback::on_event(&player, event.payload());
+            });
             let worker = Worker::new(app.handle().clone(), conn, inbox);
             std::thread::Builder::new()
                 .name("library".into())
                 .spawn(move || worker.run())?;
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closed in the middle of a film.
+            if let WindowEvent::CloseRequested { .. } = event {
+                let mova = window.state::<state::Mova>();
+                let _ = mova.playback.end(&mova.db());
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
@@ -73,7 +85,10 @@ pub fn run() {
             commands::get_movie,
             commands::get_show,
             commands::file_tracks,
-            commands::video_path,
+            commands::start_playback,
+            commands::end_playback,
+            commands::choose_track,
+            commands::remove_from_continue,
             commands::search_library,
             commands::review_list,
             commands::pick_match,

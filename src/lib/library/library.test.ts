@@ -8,6 +8,7 @@ import { arrangeShows, newEpisodes, seasonCount, showShare } from "./shows.ts";
 import { groupHits, moveInResults } from "./search.ts";
 import { searchName, seasonChoices, suggestNumbers } from "./review.ts";
 import { videoAfter, videoAt } from "./videos.ts";
+import { parseTrackList, sameTrack } from "#lib/player/tracks.ts";
 import { inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
 
 const DAY = 24 * 60 * 60;
@@ -33,6 +34,7 @@ function movie(title: string, year: number | null = 2012, more: Partial<Movie> =
     matchState: null,
     artEdited: false,
     addedAt: NOW - 100 * DAY,
+    removedAt: null,
     runtime: null,
     file: file(),
     ...more,
@@ -295,4 +297,21 @@ test("the player knows a video by its file and what comes after it", () => {
   assert.equal(after("dune1"), "dune2");
   assert.equal(after("dune2"), undefined);
   assert.equal(after("drive"), undefined);
+});
+
+test("what the owner takes off Continue comes back when it is played again", () => {
+  const all = (removedAt: number | null): Library => ({ movies: [single("Drive", 2011, { file: file(at(100, 50)), removedAt })], shows: [] });
+  assert.equal(inProgress(all(null)).length, 1);
+  assert.equal(inProgress(all(60)).length, 0);
+  assert.equal(inProgress(all(40)).length, 1);
+});
+
+test("a chosen track is found again in the next episode", () => {
+  const list = (...tracks: { id: number; lang?: string; title?: string }[]) => parseTrackList(tracks.map((t) => ({ type: "audio", ...t }))).audio;
+  const [, commentary] = list({ id: 1, lang: "eng" }, { id: 2, lang: "eng", title: "Commentary" });
+  assert.equal(sameTrack(list({ id: 1, lang: "eng", title: "Commentary" }, { id: 2, lang: "eng" }), commentary.key)?.id, 1);
+  assert.equal(sameTrack(list({ id: 1, lang: "jpn" }, { id: 2, lang: "eng" }), commentary.key)?.id, 2);
+  assert.equal(sameTrack(list({ id: 1, lang: "jpn" }), commentary.key), undefined);
+  const [plain] = list({ id: 3 });
+  assert.equal(sameTrack(list({ id: 1 }, { id: 3 }), plain.key)?.id, 3);
 });

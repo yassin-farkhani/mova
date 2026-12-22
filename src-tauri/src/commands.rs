@@ -6,15 +6,16 @@ use std::path::PathBuf;
 
 use rusqlite::Connection;
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::db::{self, overrides, overrides::Edit, overrides::Field};
 use crate::error::{Error, Result};
 use crate::images::{ImageKind, Wanted, is_image_path};
 use crate::library::{self, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
+use crate::playback::{self, TrackChoice};
 use crate::review::{self, Candidate, EpisodeNumber, ReviewItem};
 use crate::scanner::enrich;
-use crate::scanner::worker::{Job, ScanStatus, tell_page};
+use crate::scanner::worker::{Job, LIBRARY_CHANGED, ScanStatus, tell_page};
 use crate::secrets::TmdbKey;
 use crate::settings;
 use crate::state::Mova;
@@ -181,17 +182,68 @@ pub async fn open_mova_folder(app: AppHandle) -> Result<()> {
     .await
 }
 
-/// Where a video of the library is on disk, for the player. Fails if it is gone.
+#[derive(Serialize)]
+pub struct Started {
+    file: PathBuf,
+    choice: TrackChoice,
+}
+
+/// Where a video of the library is on disk, for the player, and the tracks
+/// chosen before. Follows it from now on. Fails if the file is gone.
 #[tauri::command]
-pub async fn video_path(app: AppHandle, path: String) -> Result<PathBuf> {
+pub async fn start_playback(app: AppHandle, path: String, owner: String) -> Result<Started> {
+    let page = app.clone();
     run(app, move |mova| {
         let conn = mova.db();
         let known = library::has_file(&conn, &path)?;
         let folder = settings::mova_folder(&conn)?.filter(|_| known);
-        match folder.map(|folder| folder.join(&path)) {
-            Some(file) if file.is_file() => Ok(file),
-            _ => Err(Error::Invalid(format!("“{path}” is not there now"))),
+        let file = folder.map(|folder| folder.join(&path));
+        let Some(file) = file.filter(|file| file.is_file()) else {
+            return Err(Error::Invalid(format!("“{path}” is not there now")));
+        };
+        mova.playback.begin(&conn, &path)?;
+        let _ = page.emit(LIBRARY_CHANGED, ());
+        Ok(Started {
+            file,
+            choice: playback::track_choice(&conn, &owner)?,
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn end_playback(app: AppHandle) -> Result<()> {
+    let page = app.clone();
+    run(app, move |mova| {
+        if mova.playback.end(&mova.db())? {
+            let _ = page.emit(LIBRARY_CHANGED, ());
         }
+        Ok(())
+    })
+    .await
+}
+
+/// For a movie, or for every episode of a show. Keeps what is not given.
+#[tauri::command]
+pub async fn choose_track(
+    app: AppHandle,
+    owner: String,
+    audio: Option<String>,
+    subtitle: Option<String>,
+) -> Result<()> {
+    run(app, move |mova| {
+        playback::choose_tracks(&mova.db(), &owner, &TrackChoice { audio, subtitle })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn remove_from_continue(app: AppHandle, key: String) -> Result<()> {
+    let page = app.clone();
+    run(app, move |mova| {
+        playback::remove_from_continue(&mova.db(), &key)?;
+        let _ = page.emit(LIBRARY_CHANGED, ());
+        Ok(())
     })
     .await
 }

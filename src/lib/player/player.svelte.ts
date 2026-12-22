@@ -14,7 +14,8 @@ import {
 } from "tauri-plugin-libmpv-api";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { MPV_OPTIONS, VOLUME_STEP } from "./options.ts";
-import { parseTrackList, type TrackLists } from "./tracks.ts";
+import type { TrackChoice } from "#lib/api/playback.ts";
+import { parseTrackList, sameTrack, type TrackLists } from "./tracks.ts";
 
 // Node properties (track-list, chapter-list) are only ever observed: a one-off
 // getProperty(name, "node") crashes the app with libmpv-wrapper 0.1.1
@@ -72,11 +73,16 @@ class Player {
   #positionEvents = 0;
   #tick = 0;
   #closing = false;
+  #fileLoaded = false;
+  /** Waits for the tracks of the file that is opening. */
+  #choice: TrackChoice | undefined;
 
   async start() {
     if (this.ready) return;
     const failures = await listenEvents((event) => {
       if (event.event === "end-file" && event.reason === "error") this.failed = true;
+      if (event.event === "file-loaded") this.#fileLoaded = true;
+      this.#applyChoice();
     });
     const changes = await observeProperties(OBSERVED, ({ name, data }) => {
       switch (name) {
@@ -109,6 +115,7 @@ class Player {
           break;
         case "track-list":
           this.tracks = parseTrackList(data);
+          this.#applyChoice();
           break;
         case "chapter-list":
           this.chapters = Array.isArray(data) ? data.map((c: { time: number }) => c.time).filter((time) => time > 0) : [];
@@ -157,10 +164,12 @@ class Player {
     }
   }
 
-  /** Opens a file, optionally at a saved position in seconds. */
-  async open(path: string, start?: number) {
+  /** Opens a file with the tracks chosen before, optionally at a saved position in seconds. */
+  async open(path: string, choice: TrackChoice, start?: number) {
     await this.start();
-    this.failed = this.ended = false;
+    this.failed = this.ended = this.#fileLoaded = false;
+    this.tracks = { audio: [], subs: [] };
+    this.#choice = choice;
     const args: (string | number)[] = [path];
     if (start && start > 0) args.push("replace", -1, `start=${start}`);
     await command("loadfile", args);
@@ -168,19 +177,16 @@ class Player {
     await setProperty("pause", false);
   }
 
-  /**
-   * Ends playback and returns the position it stopped at, for resuming later.
-   * mpv goes too: idle, it would keep its video buffers, over 1 GB after a 4K file.
-   */
-  async stop(): Promise<number> {
-    try {
-      return (await getProperty("time-pos", "double")) ?? this.#rawPosition;
-    } catch {
-      // Nothing was playing (any more).
-      return this.#rawPosition;
-    } finally {
-      await this.dispose();
-    }
+  #applyChoice() {
+    const { audio, subs } = this.tracks;
+    if (!this.#choice || !this.#fileLoaded || audio.length + subs.length === 0) return;
+    const { audio: spoken, subtitle } = this.#choice;
+    this.#choice = undefined;
+    const voice = spoken === null ? undefined : sameTrack(audio, spoken);
+    if (voice && !voice.selected) void this.setAudio(voice.id);
+    const text = subtitle === null || subtitle === "off" ? undefined : sameTrack(subs, subtitle);
+    if (text && !text.selected) void this.setSubtitle(text.id);
+    if (subtitle === "off") void this.setSubtitle(null);
   }
 
   togglePause = () => setProperty("pause", !this.paused);
@@ -208,6 +214,7 @@ class Player {
   setAudio = (id: number) => setProperty("aid", String(id));
   setSubtitle = (id: number | null) => setProperty("sid", id === null ? "no" : String(id));
 
+  /** Ends playback. mpv goes too: idle, it would keep its video buffers, over 1 GB after a 4K file. */
   async dispose() {
     clearInterval(this.#timer);
     // The page is solid again before the video goes from below it.

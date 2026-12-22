@@ -145,6 +145,8 @@ pub struct Info {
     /// The owner chose the poster or the backdrop.
     pub art_edited: bool,
     pub added_at: i64,
+    /// When the owner took it off Continue, if they did.
+    pub removed_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -371,6 +373,8 @@ pub struct Snapshot {
     seasons: HashMap<i64, BTreeMap<i32, TmdbSeason>>,
     episodes: HashMap<(i64, i32, i32), TmdbEpisode>,
     images: HashMap<(String, String), String>,
+    /// Off Continue, and since when.
+    removed: HashMap<String, i64>,
 }
 
 /// A season after edits: the folders that share a number, with their episodes.
@@ -527,6 +531,12 @@ impl Snapshot {
             Ok(((r.get(0)?, r.get(1)?), path))
         })?;
 
+        let removed = rows(
+            conn,
+            "SELECT item_key, removed_at FROM continue_removed",
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+
         Ok(Self {
             index,
             children,
@@ -537,6 +547,7 @@ impl Snapshot {
             seasons,
             episodes: episodes.into_iter().collect(),
             images: images.into_iter().collect(),
+            removed: removed.into_iter().collect(),
             items,
         })
     }
@@ -778,6 +789,7 @@ impl Snapshot {
                 .iter()
                 .any(|field| self.overrides.text(&item.key, *field).is_some()),
             added_at: item.added_at,
+            removed_at: self.removed.get(&item.key).copied(),
         }
     }
 

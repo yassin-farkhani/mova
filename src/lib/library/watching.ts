@@ -64,7 +64,8 @@ export type InProgress = {
   playedAt: number;
 } & ({ kind: "movie"; entry: Movie } | { kind: "show"; entry: Show; next: NextEpisode });
 
-/** Half-watched movies and shows with an episode to go on with, the last played first. */
+/** Half-watched movies and shows with an episode to go on with, the last played first.
+    What the owner removed stays away until it is played again. */
 export function inProgress({ movies, shows }: Library): InProgress[] {
   const found: InProgress[] = [];
   for (const movie of movies.flatMap(moviesOf)) {
@@ -77,5 +78,5 @@ export function inProgress({ movies, shows }: Library): InProgress[] {
     const playedAt = Math.max(...episodesOf(show).map((e) => lastPlayed(e.episode.file)));
     found.push({ key: show.key, kind: "show", title: show.title.value, poster: show.poster, playedAt, entry: show, next });
   }
-  return found.sort((a, b) => b.playedAt - a.playedAt);
+  return found.filter(({ entry, playedAt }) => playedAt > (entry.removedAt ?? 0)).sort((a, b) => b.playedAt - a.playedAt);
 }

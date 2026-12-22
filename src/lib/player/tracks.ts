@@ -17,6 +17,8 @@ interface MpvTrack {
 
 export interface Track {
   id: number;
+  /** The same track in the next episode: "eng/Commentary". Ids differ from file to file. */
+  key: string;
   name: string;
   detail: string;
   external: boolean;
@@ -91,18 +93,19 @@ function fileName(path: string | undefined): string | undefined {
 }
 
 function toTrack(t: MpvTrack): Track {
+  const key = `${t.lang ?? ""}/${t.title ?? (t.lang ? "" : t.id)}`;
   const lang = languageName(t.lang);
   // mpv titles an external file with its extension ("srt"): name it by language instead.
   if (t.external) {
     const detail = [codecName(t.codec), fileName(t["external-filename"])].filter(Boolean).join(" · ");
-    return { id: t.id, name: lang ?? "External", detail, external: true, selected: Boolean(t.selected) };
+    return { id: t.id, key, name: lang ?? "External", detail, external: true, selected: Boolean(t.selected) };
   }
   const name = t.title && lang && !t.title.toLowerCase().includes(lang.toLowerCase()) ? `${lang} · ${t.title}` : (t.title ?? lang ?? `Track ${t.id}`);
   const source = t.default ? "Default" : t.forced ? "Forced" : "Embedded";
   const detail = [codecName(t.codec), t.type === "audio" ? channels(t["demux-channel-count"]) : undefined, source]
     .filter((part): part is string => Boolean(part))
     .join(" · ");
-  return { id: t.id, name, detail, external: Boolean(t.external), selected: Boolean(t.selected) };
+  return { id: t.id, key, name, detail, external: Boolean(t.external), selected: Boolean(t.selected) };
 }
 
 /** Splits mpv's `track-list` into labelled audio and subtitle tracks; external subtitles go last. */
@@ -114,6 +117,10 @@ export function parseTrackList(list: unknown): TrackLists {
     subs: [...subs.filter((t) => !t.external), ...subs.filter((t) => t.external)],
   };
 }
+
+/** What was chosen before, or another track in its language. */
+export const sameTrack = (tracks: readonly Track[], key: string): Track | undefined =>
+  tracks.find((t) => t.key === key) ?? (key.startsWith("/") ? undefined : tracks.find((t) => t.key.startsWith(key.slice(0, key.indexOf("/") + 1))));
 
 /** The tracks as menu items, external files under a line; with "Off" first for subtitles. */
 export function trackItems(tracks: readonly Track[], allowOff = false): MenuItem[] {
