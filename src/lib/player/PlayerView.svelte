@@ -218,23 +218,23 @@
 
       <div class="pl-row">
         <button bind:this={backButton} class="pl-btn" aria-label="Back 10 seconds" onclick={() => seek(-SEEK_STEP)}>
-          <img class="mova-gicon" src="/brand/icons/seek-backward.png" width="64" height="64" alt="" draggable="false" />
+          <img class="mova-gicon" src="/brand/icons/seek-backward.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">←</span>
         </button>
         <button bind:this={playButton} class="pl-btn pl-btn--main" aria-label={player.paused ? "Play" : "Pause"} onclick={() => void player.togglePause()}>
           {#key player.paused}
-            <img class="mova-gicon pop" src={player.paused ? "/brand/icons/play.png" : "/brand/icons/pause.png"} width="92" height="92" alt="" draggable="false" />
+            <img class="mova-gicon pop" src={player.paused ? "/brand/icons/play.png" : "/brand/icons/pause.png"} width="62" height="62" alt="" draggable="false" />
           {/key}
           <span class="mv-tag">Space</span>
         </button>
         <button bind:this={forwardButton} class="pl-btn" aria-label="Forward 10 seconds" onclick={() => seek(SEEK_STEP)}>
-          <img class="mova-gicon" src="/brand/icons/seek-forward.png" width="64" height="64" alt="" draggable="false" />
+          <img class="mova-gicon" src="/brand/icons/seek-forward.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">→</span>
         </button>
 
         <span class="pl-vol">
           <button class="vol-btn" aria-label={player.muted ? "Unmute" : "Mute"} onclick={() => void player.toggleMute()}>
-            <img class="mova-gicon" src={player.muted ? "/brand/icons/mute.png" : "/brand/icons/volume.png"} width="52" height="52" alt="" draggable="false" />
+            <img class="mova-gicon" src={player.muted ? "/brand/icons/mute.png" : "/brand/icons/volume.png"} width="38" height="38" alt="" draggable="false" />
           </button>
           <span class="vol-bar">
             <SeekBar label="Volume" value={player.muted ? 0 : player.volume} max={100} onchange={(v) => void player.setVolume(v)} />
@@ -245,15 +245,15 @@
         <span class="pl-sp"></span>
 
         <button class={["pl-btn", { "is-on": menu === "audio" }]} aria-label="Audio" aria-expanded={menu === "audio"} onclick={() => toggleMenu("audio")}>
-          <img class="mova-gicon" src="/brand/icons/audio-tracks.png" width="64" height="64" alt="" draggable="false" />
+          <img class="mova-gicon" src="/brand/icons/audio-tracks.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">A</span>
         </button>
         <button class={["pl-btn", { "is-on": menu === "subs" }]} aria-label="Subtitles" aria-expanded={menu === "subs"} onclick={() => toggleMenu("subs")}>
-          <img class="mova-gicon" src="/brand/icons/subtitles.png" width="64" height="64" alt="" draggable="false" />
+          <img class="mova-gicon" src="/brand/icons/subtitles.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">S</span>
         </button>
         <button class={["pl-btn", { "is-on": fullscreen }]} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} onclick={() => void toggleFullscreen()}>
-          <img class="mova-gicon" src="/brand/icons/fullscreen.png" width="64" height="64" alt="" draggable="false" />
+          <img class="mova-gicon" src="/brand/icons/fullscreen.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">F</span>
         </button>
       </div>
@@ -400,7 +400,7 @@
   }
   .vol-bar {
     position: relative;
-    width: 160px;
+    width: 130px;
   }
   .vol-bubble {
     position: absolute;

@@ -211,27 +211,27 @@
 /* player: mpv draws the video below a transparent page, so nothing here blurs; fills are solid or gradient */
 .pl-video { position: absolute; inset: 0; z-index: 0; background: #000; }
 .pl-video img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pl-shade-top { position: absolute; left: 0; right: 0; top: 0; height: 240px; z-index: 1; background: linear-gradient(180deg, rgba(8, 6, 14, 0.85), rgba(8, 6, 14, 0)); }
-.pl-shade-bot { position: absolute; left: 0; right: 0; bottom: 0; height: 420px; z-index: 1; background: linear-gradient(0deg, rgba(8, 6, 14, 0.92) 0%, rgba(8, 6, 14, 0.6) 45%, rgba(8, 6, 14, 0)); }
-.pl-head { position: absolute; left: 56px; top: 40px; z-index: 3; display: flex; align-items: center; gap: 22px; }
-.pl-back { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 22px 0 14px; border-radius: 28px; background: rgba(22, 19, 30, 0.78); border: 1px solid rgba(255, 255, 255, 0.14); color: var(--text); font-family: var(--font-ui); font-size: 18px; font-weight: 700; }
-.pl-back .mv-k { color: var(--text-muted); height: 30px; min-width: 30px; font-size: 12px; }
-.pl-title small { display: block; font-family: var(--font-ui); font-size: 18px; line-height: 22px; font-weight: 700; color: var(--accent-hi); }
-.pl-title b { display: block; font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 800; font-style: italic; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.pl-shade-top { position: absolute; left: 0; right: 0; top: 0; height: 170px; z-index: 1; background: linear-gradient(180deg, rgba(8, 6, 14, 0.85), rgba(8, 6, 14, 0)); }
+.pl-shade-bot { position: absolute; left: 0; right: 0; bottom: 0; height: 270px; z-index: 1; background: linear-gradient(0deg, rgba(8, 6, 14, 0.92) 0%, rgba(8, 6, 14, 0.6) 45%, rgba(8, 6, 14, 0)); }
+.pl-head { position: absolute; left: 40px; top: 28px; z-index: 3; display: flex; align-items: center; gap: 18px; }
+.pl-back { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 10px; border-radius: 22px; background: rgba(22, 19, 30, 0.78); border: 1px solid rgba(255, 255, 255, 0.14); color: var(--text); font-family: var(--font-ui); font-size: 16px; font-weight: 700; }
+.pl-back .mv-k { color: var(--text-muted); height: 26px; min-width: 26px; font-size: 12px; }
+.pl-title small { display: block; font-family: var(--font-ui); font-size: 15px; line-height: 19px; font-weight: 700; color: var(--accent-hi); }
+.pl-title b { display: block; font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 800; font-style: italic; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
 .pl-win { position: absolute; right: 28px; top: 28px; z-index: 3; }
-.pl-bar { position: absolute; left: 96px; right: 96px; bottom: 44px; z-index: 3; display: flex; flex-direction: column; gap: 18px; }
+.pl-bar { position: absolute; left: 96px; right: 96px; bottom: 28px; z-index: 3; display: flex; flex-direction: column; gap: 10px; }
 .pl-seekrow { display: flex; align-items: center; gap: 20px; }
-.pl-seekrow .mova-time { font-size: 20px; min-width: 76px; }
-.pl-row { display: flex; align-items: center; gap: 18px; }
-.pl-btn { position: relative; width: 84px; height: 84px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer;
+.pl-seekrow .mova-time { font-size: 17px; min-width: 66px; }
+.pl-row { display: flex; align-items: center; gap: 14px; }
+.pl-btn { position: relative; width: 58px; height: 58px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.16); cursor: pointer;
   background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%), rgba(28, 24, 38, 0.86); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
-.pl-btn .mova-gicon { width: 64px; height: 64px; }
-.pl-btn--main { width: 112px; height: 112px; background: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, var(--accent-top), var(--accent-deep)); border-color: rgba(255, 255, 255, 0.4); box-shadow: 0 0 0 4px rgba(185, 155, 255, 0.35), 0 0 30px rgba(138, 92, 246, 0.6), 0 10px 24px rgba(0, 0, 0, 0.5); }
-.pl-btn--main .mova-gicon { width: 92px; height: 92px; filter: brightness(1.6) saturate(0.2) drop-shadow(0 3px 4px rgba(40, 10, 90, 0.6)); }
+.pl-btn .mova-gicon { width: 44px; height: 44px; }
+.pl-btn--main { width: 76px; height: 76px; background: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, var(--accent-top), var(--accent-deep)); border-color: rgba(255, 255, 255, 0.4); box-shadow: 0 0 0 4px rgba(185, 155, 255, 0.35), 0 0 30px rgba(138, 92, 246, 0.6), 0 10px 24px rgba(0, 0, 0, 0.5); }
+.pl-btn--main .mova-gicon { width: 62px; height: 62px; filter: brightness(1.6) saturate(0.2) drop-shadow(0 3px 4px rgba(40, 10, 90, 0.6)); }
 .pl-btn.is-selected { box-shadow: 0 0 0 4px #c9b2ff, 0 0 26px rgba(150, 110, 255, 0.7), 0 6px 16px rgba(0, 0, 0, 0.5); }
 .pl-btn .mv-tag { top: -12px; left: 50%; transform: translateX(-50%); }
 .pl-vol { display: inline-flex; align-items: center; gap: 12px; margin-left: 10px; }
-.pl-vol .mova-seek { width: 160px; }
+.pl-vol .mova-seek { width: 130px; }
 .pl-sp { flex: 1; }
 .pl-next { display: inline-flex; align-items: center; gap: 10px; height: 60px; padding: 0 26px; border-radius: 30px; font-family: var(--font-ui); font-size: 19px; font-weight: 800; color: var(--text); background: rgba(28, 24, 38, 0.86); border: 1px solid rgba(255, 255, 255, 0.16); }
 .pl-keys { position: absolute; right: 96px; bottom: 290px; z-index: 3; display: flex; gap: 18px; padding: 10px 20px; border-radius: 22px; background: rgba(22, 19, 30, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); font-family: var(--font-ui); font-size: 15px; font-weight: 700; color: var(--on-video-muted, #cfc6e2); }
@@ -242,7 +242,7 @@
 .pl-upnext b { display: block; margin: 4px 0 10px; font-family: var(--font-display); font-size: 26px; line-height: 30px; font-weight: 800; font-style: italic; color: #fff; }
 .pl-count { display: flex; align-items: center; gap: 12px; font-family: var(--font-ui); font-size: 15px; font-weight: 700; color: var(--text); }
 .pl-count .mova-meter { flex: 1; height: 8px; }
-.pl-tracks { position: absolute; right: 96px; bottom: 300px; z-index: 4; display: flex; gap: 16px; }
+.pl-tracks { position: absolute; right: 96px; bottom: 176px; z-index: 4; display: flex; gap: 16px; }
 .pl-tracks .mova-menu { width: 380px; }
 
 /* movie and saga pages */
