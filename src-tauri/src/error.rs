@@ -29,6 +29,10 @@ pub enum Error {
     /// version 3 key travels in it.
     #[error("TMDB could not be reached: {0}")]
     TmdbUnreachable(String),
+    #[error("The image server could not be reached: {0}")]
+    ImageUnreachable(String),
+    #[error("An image could not be used: {0}")]
+    Image(String),
     #[error("The task stopped unexpectedly")]
     Background,
 }

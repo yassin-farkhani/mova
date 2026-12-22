@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::probe::{self, Prober};
 use super::{enrich, store, walk};
 use crate::error::{Error, Result};
+use crate::library::Snapshot;
 use crate::state::Mova;
 use crate::{library, settings};
 
@@ -180,6 +181,8 @@ impl Worker {
     fn complete(&mut self, key: &str) -> Result<()> {
         let result = self.ask_tmdb(key);
         self.note(result);
+        let result = self.fetch_images(key);
+        self.note(result);
         self.probe(key)
     }
 
@@ -205,6 +208,21 @@ impl Worker {
                 Err(error)
             }
         }
+    }
+
+    fn fetch_images(&mut self, key: &str) -> Result<()> {
+        if self.offline {
+            return Ok(());
+        }
+        let app = self.app.clone();
+        let mova = app.state::<Mova>();
+        let wanted = Snapshot::load(&self.conn, &mova.image_dir)?.wanted_images(key);
+        let result = mova.images.cache(&self.conn, &mova.image_dir, wanted);
+        if let Err(Error::ImageUnreachable(_)) = result {
+            self.offline = true;
+        }
+        self.changed |= result?;
+        Ok(())
     }
 
     fn probe(&mut self, key: &str) -> Result<()> {

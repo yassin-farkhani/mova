@@ -1,6 +1,7 @@
 mod commands;
 pub mod db;
 pub mod error;
+mod images;
 pub mod library;
 mod names;
 mod scanner;

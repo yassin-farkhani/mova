@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use crate::db::overrides::{Field, Overrides};
 use crate::error::{Error, Result};
+use crate::images::{ImageKind, Wanted};
 
 /// Where a shown value comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -539,9 +540,54 @@ impl Snapshot {
         })
     }
 
-    pub fn image(&self, kind: &str, tmdb_path: Option<&str>) -> Option<String> {
+    /// The images that a movie, saga or show needs, edits included.
+    pub fn wanted_images(&self, entry: &str) -> Vec<Wanted> {
+        let mut wanted = Vec::new();
+        let mut want = |kind, path: Option<&str>| {
+            if let Some(path) = path {
+                wanted.push(Wanted {
+                    kind,
+                    tmdb_path: path.to_owned(),
+                });
+            }
+        };
+        let Some(top) = self.item(entry) else {
+            return wanted;
+        };
+        let movies = self.children(entry).filter(|c| c.kind == Kind::Movie);
+        for item in std::iter::once(top).chain(movies) {
+            let title = self.title_row(item);
+            let poster = title.and_then(|t| t.poster_path.as_deref());
+            let backdrop = title.and_then(|t| t.backdrop_path.as_deref());
+            let edited = |field| self.overrides.text(&item.key, field);
+            want(ImageKind::Poster, edited(Field::Poster).or(poster));
+            want(ImageKind::Backdrop, edited(Field::Backdrop).or(backdrop));
+        }
+        if top.kind == Kind::Show
+            && let Some(show) = self.tmdb_id(top)
+        {
+            for season in self.show_tree(entry).seasons {
+                let Some(number) = season.number else {
+                    continue;
+                };
+                let tmdb = self.seasons.get(&show).and_then(|s| s.get(&number));
+                want(
+                    ImageKind::Poster,
+                    tmdb.and_then(|t| t.poster_path.as_deref()),
+                );
+                for episode in season.episodes.iter().filter_map(|e| self.number(e)) {
+                    let tmdb = self.episodes.get(&(show, number, episode));
+                    want(ImageKind::Still, tmdb.and_then(|t| t.still_path.as_deref()));
+                }
+            }
+        }
+        wanted
+    }
+
+    /// Where a cached image is, if it has been downloaded.
+    pub fn image(&self, kind: ImageKind, tmdb_path: Option<&str>) -> Option<String> {
         self.images
-            .get(&(tmdb_path?.to_owned(), kind.to_owned()))
+            .get(&(tmdb_path?.to_owned(), kind.as_str().to_owned()))
             .cloned()
     }
 
@@ -662,12 +708,12 @@ impl Snapshot {
             rating: tmdb.and_then(|t| t.rating),
             poster: image(
                 Field::Poster,
-                "poster",
+                ImageKind::Poster,
                 tmdb.and_then(|t| t.poster_path.as_ref()),
             ),
             backdrop: image(
                 Field::Backdrop,
-                "backdrop",
+                ImageKind::Backdrop,
                 tmdb.and_then(|t| t.backdrop_path.as_ref()),
             ),
             tmdb_id: self.tmdb_id(item),
@@ -734,7 +780,7 @@ impl Snapshot {
             ),
             air_date: tmdb.and_then(|t| t.air_date.clone()),
             runtime: tmdb.and_then(|t| t.runtime),
-            still: self.image("still", tmdb.and_then(|t| t.still_path.as_deref())),
+            still: self.image(ImageKind::Still, tmdb.and_then(|t| t.still_path.as_deref())),
             file: self.files.get(&item.key).cloned(),
         }
     }
@@ -757,7 +803,10 @@ impl Snapshot {
             number: group.number,
             title: merge(edited.map(str::to_owned), None, plain),
             keys: group.folders.iter().map(|f| f.key.clone()).collect(),
-            poster: self.image("poster", tmdb.and_then(|t| t.poster_path.as_deref())),
+            poster: self.image(
+                ImageKind::Poster,
+                tmdb.and_then(|t| t.poster_path.as_deref()),
+            ),
             tmdb_episodes: tmdb.map(|t| t.episode_count),
             episodes: group
                 .episodes
@@ -1126,6 +1175,27 @@ mod tests {
         assert_eq!(first.episodes[0].title.value, "Low Tide");
         assert_eq!(first.episodes[1].title.value, "Episode 2");
         assert_eq!(show.loose.len(), 1);
+    }
+
+    #[test]
+    fn wants_the_images_of_what_is_there() {
+        let conn = show();
+        conn.execute_batch(
+            "UPDATE tmdb_seasons SET poster_path = '/s' || number || '.jpg';
+             UPDATE tmdb_episodes SET still_path = '/e' || season || '.jpg';
+             INSERT INTO tmdb_episodes (show_id, season, number, still_path) VALUES (7, 1, 9, '/no.jpg');",
+        )
+        .unwrap();
+        let paths = |conn: &Connection| -> Vec<String> {
+            let wanted = snapshot(conn).wanted_images("Shows/Night Harbor");
+            wanted.into_iter().map(|w| w.tmdb_path).collect()
+        };
+        assert_eq!(
+            paths(&conn),
+            ["/p.jpg", "/s1.jpg", "/e1.jpg", "/s2.jpg", "/e2.jpg"]
+        );
+        set(&conn, "Shows/Night Harbor", Field::Poster, "/mine.jpg").unwrap();
+        assert_eq!(paths(&conn)[0], "/mine.jpg");
     }
 
     #[test]

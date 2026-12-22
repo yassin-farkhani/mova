@@ -41,6 +41,10 @@
         "form-action": "'none'",
         "frame-ancestors": "'none'"
       },
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$APPCACHE/images/**"]
+      },
       "dangerousDisableAssetCspModification": ["style-src"]
     }
   },

@@ -8,6 +8,7 @@ use serde::Deserialize;
 
 use super::now;
 use crate::error::{Error, Result};
+use crate::images::is_image_path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,6 +59,9 @@ impl Field {
         let range = match self {
             Field::Name if value.trim().is_empty() => {
                 return Err(Error::Invalid("The name cannot be empty".into()));
+            }
+            Field::Poster | Field::Backdrop if !is_image_path(value) => {
+                return Err(Error::Invalid("This is not a TMDB image".into()));
             }
             Field::Name | Field::Overview | Field::Poster | Field::Backdrop => return Ok(()),
             Field::Year => 1870..=2200,
@@ -165,6 +169,8 @@ mod tests {
         assert!(set(&conn, "k", Field::Name, "  ").is_err());
         assert!(set(&conn, "k", Field::Year, "soon").is_err());
         assert!(set(&conn, "k", Field::Number, "-1").is_err());
+        assert!(set(&conn, "k", Field::Poster, "../../secret.jpg").is_err());
+        assert!(set(&conn, "k", Field::Poster, "/poster.jpg").is_ok());
         assert!(set(&conn, "k", Field::Number, "0").is_ok());
     }
 }
