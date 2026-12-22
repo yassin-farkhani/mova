@@ -8,13 +8,13 @@ Tauri 2 with a Rust core, SvelteKit 3 + Svelte 5 as a static SPA, SQLite, plain 
 
 ## libmpv for playback, inside the main window
 
-WebView2 alone does not play MKV, many audio codecs (AC3, DTS) or embedded ASS subtitles. mpv plays everything, uses the graphics chip for decoding, and exposes audio and subtitle tracks. `tauri-plugin-libmpv` embeds it in the Tauri window: the window is transparent, mpv draws below the page, and the page draws the controls on top.
+WebView2 alone does not play MKV, many audio codecs (AC3, DTS) or embedded ASS subtitles. mpv plays everything, uses the graphics chip for decoding, and exposes audio and subtitle tracks. `tauri-plugin-libmpv` embeds it in the Tauri window: mpv draws below the page, which turns transparent while a video plays and draws the controls on top.
 
 Costs and risks:
 
 - The plugin has one maintainer and no release since November 2025 (0.3.2). It is pinned with `=0.3.2`. Phase 1 proves it works on the owner's laptop before anything else is built on it. If it fails, the fallback is to embed libmpv directly from Rust (the `libmpv2` crate, rendering into the window handle) behind the same commands.
 - Nothing in the player can blur what is behind it, because the WebView cannot see the video. The player uses solid and gradient fills.
-- The window is transparent and frameless. Phase 1 checks that dragging, resizing, the shadow and rounded corners still work; if they do not, the native frame comes back.
+- The window is frameless and solid black; only the page inside it is transparent. A transparent window let the desktop show through for a moment when a video started.
 - libmpv is LGPL. Mova links it dynamically as a separate DLL and ships its license with every release.
 
 ## One Mova folder with Movies and Shows
