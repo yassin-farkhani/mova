@@ -5,22 +5,27 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use rusqlite::Connection;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::db::{self, overrides, overrides::Edit, overrides::Field};
+use crate::db;
+use crate::db::overrides::{self, Edit, EditedEntry, Field};
 use crate::error::{Error, Result};
-use crate::images::{ImageKind, Wanted, is_image_path};
+use crate::images::{self, ImageKind, Wanted, is_image_path};
 use crate::library::{self, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
 use crate::playback::{self, TrackChoice};
 use crate::review::{self, Candidate, EpisodeNumber, ReviewItem};
 use crate::scanner::enrich;
 use crate::scanner::worker::{Job, LIBRARY_CHANGED, ScanStatus, tell_page};
 use crate::secrets::TmdbKey;
-use crate::settings;
+use crate::settings::{self, Preferences};
 use crate::state::Mova;
 use crate::tmdb;
 use crate::updates::{self, Release};
+
+/// The build of libmpv that Mova ships, with its source (docs/player-proof.md).
+const MPV_SOURCE: &str =
+    "https://github.com/zhongfly/mpv-winbuild/releases/tag/2026-12-19-af46702b05";
 
 async fn run<T: Send + 'static>(
     app: AppHandle,
@@ -38,7 +43,7 @@ pub struct Settings {
     watch_folder: bool,
     has_tmdb_key: bool,
     tmdb_skipped: bool,
-    show_keys: bool,
+    preferences: Preferences,
 }
 
 #[tauri::command]
@@ -50,7 +55,7 @@ pub async fn get_settings(app: AppHandle) -> Result<Settings> {
             watch_folder: settings::watch_folder(&conn)?,
             has_tmdb_key: mova.tmdb.has_key(),
             tmdb_skipped: settings::tmdb_skipped(&conn)?,
-            show_keys: settings::show_keys(&conn)?,
+            preferences: settings::preferences(&conn)?,
         })
     })
     .await
@@ -122,22 +127,58 @@ pub async fn skip_tmdb_key(app: AppHandle) -> Result<()> {
 }
 
 #[tauri::command]
-pub async fn set_show_keys(app: AppHandle, on: bool) -> Result<()> {
-    run(app, move |mova| settings::set_show_keys(&mova.db(), on)).await
+pub async fn set_preferences(app: AppHandle, preferences: Preferences) -> Result<()> {
+    run(app, move |mova| {
+        let conn = mova.db();
+        let before = settings::preferences(&conn)?;
+        settings::set_preferences(&conn, &preferences)?;
+        if before.skip_extras != preferences.skip_extras {
+            mova.send(Job::ScanAll)?;
+        }
+        Ok(())
+    })
+    .await
 }
 
-/// Opens the page with the owner's TMDB keys in their browser.
+/// How much room the cached pictures take, in bytes.
 #[tauri::command]
-pub async fn open_tmdb_key_page(app: AppHandle) -> Result<()> {
-    run(app, |_| open_in_browser(tmdb::KEY_PAGE)).await
+pub async fn image_cache_size(app: AppHandle) -> Result<u64> {
+    run(app, |mova| images::size(&mova.image_dir)).await
 }
 
-/// Only for the addresses written in Mova itself.
-fn open_in_browser(page: &'static str) -> Result<()> {
-    std::process::Command::new("rundll32.exe")
-        .args(["url.dll,FileProtocolHandler", page])
-        .spawn()?;
-    Ok(())
+#[tauri::command]
+pub async fn renew_images(app: AppHandle) -> Result<()> {
+    run(app, |mova| mova.send(Job::RenewImages)).await
+}
+
+/// What Mova can open in the browser: only addresses written in Mova itself.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WebPage {
+    /// The owner's TMDB keys.
+    TmdbKey,
+    Tmdb,
+    Release,
+    Source,
+    MpvSource,
+}
+
+#[tauri::command]
+pub async fn open_web_page(app: AppHandle, page: WebPage) -> Result<()> {
+    let address = match page {
+        WebPage::TmdbKey => tmdb::KEY_PAGE,
+        WebPage::Tmdb => "https://www.themoviedb.org",
+        WebPage::Release => updates::PAGE,
+        WebPage::Source => "https://github.com/yassin-farkhani/mova",
+        WebPage::MpvSource => MPV_SOURCE,
+    };
+    run(app, move |_| {
+        std::process::Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", address])
+            .spawn()?;
+        Ok(())
+    })
+    .await
 }
 
 #[derive(Serialize)]
@@ -155,11 +196,6 @@ pub async fn app_status(app: AppHandle) -> Result<AppStatus> {
         Ok(AppStatus { version, release })
     })
     .await
-}
-
-#[tauri::command]
-pub async fn open_release_page(app: AppHandle) -> Result<()> {
-    run(app, |_| open_in_browser(updates::PAGE)).await
 }
 
 /// Shows the Mova folder in Explorer, where the owner adds videos.
@@ -491,4 +527,22 @@ pub async fn reset_override(app: AppHandle, key: String, field: Field) -> Result
 #[tauri::command]
 pub async fn reset_overrides(app: AppHandle, key: String) -> Result<()> {
     edit(app, key, |conn, _, key| overrides::reset_all(conn, key)).await
+}
+
+/// Every movie, saga and show with edits, also those whose folder is away.
+#[tauri::command]
+pub async fn list_edits(app: AppHandle) -> Result<Vec<EditedEntry>> {
+    run(app, |mova| overrides::edited_entries(&mova.db())).await
+}
+
+/// Takes back all edits of a movie, saga or show and of what is inside it.
+#[tauri::command]
+pub async fn reset_entry(app: AppHandle, key: String) -> Result<()> {
+    let page = app.clone();
+    run(app, move |mova| {
+        overrides::reset_entry(&mova.db(), &key)?;
+        tell_page(&page);
+        mova.send(Job::Complete(key))
+    })
+    .await
 }

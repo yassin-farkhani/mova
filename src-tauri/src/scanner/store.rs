@@ -196,7 +196,7 @@ mod tests {
     use crate::testing::TempDir;
 
     fn scan(conn: &mut Connection, dir: &TempDir, key: &str) -> bool {
-        let found = read_entry(dir.path(), key).unwrap();
+        let found = read_entry(dir.path(), key, true).unwrap();
         save_entry(conn, key, &found).unwrap()
     }
 

@@ -3,13 +3,14 @@
 use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 
 const MOVA_FOLDER: &str = "mova_folder";
 const WATCH_FOLDER: &str = "watch_folder";
 const TMDB_SKIPPED: &str = "tmdb_skipped";
-const SHOW_KEYS: &str = "show_keys";
+const PREFERENCES: &str = "preferences";
 
 /// The two folders Mova reads, and the only things it ever creates there.
 pub const MOVIES: &str = "Movies";
@@ -57,13 +58,64 @@ pub fn set_tmdb_skipped(conn: &Connection, skipped: bool) -> Result<()> {
     set(conn, TMDB_SKIPPED, if skipped { "1" } else { "0" })
 }
 
-/// The white keycaps on top of the buttons.
-pub fn show_keys(conn: &Connection) -> Result<bool> {
-    flag(conn, SHOW_KEYS, false)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Motion {
+    On,
+    Off,
+    /// Whatever Windows says.
+    System,
 }
 
-pub fn set_show_keys(conn: &Connection, on: bool) -> Result<()> {
-    set(conn, SHOW_KEYS, if on { "1" } else { "0" })
+/// What the owner likes, kept together because nothing but the page reads most
+/// of it. A field that is missing, from an older version, has its default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Preferences {
+    /// Leave samples, trailers and extras out of the library.
+    pub skip_extras: bool,
+    pub hardware_decoding: bool,
+    /// Seconds moved by the arrows.
+    pub seek_step: u32,
+    pub autoplay_next: bool,
+    /// Seconds before the end in which the next video is announced.
+    pub countdown: u32,
+    /// Language codes; empty for what the video starts with.
+    pub audio_language: String,
+    pub subtitle_language: String,
+    pub subtitles_on: bool,
+    pub motion: Motion,
+    /// The white keycaps on top of the buttons.
+    pub show_keys: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            skip_extras: true,
+            hardware_decoding: true,
+            seek_step: 10,
+            autoplay_next: true,
+            countdown: 10,
+            audio_language: "eng".into(),
+            subtitle_language: "eng".into(),
+            subtitles_on: true,
+            motion: Motion::On,
+            show_keys: false,
+        }
+    }
+}
+
+pub fn preferences(conn: &Connection) -> Result<Preferences> {
+    let saved = get(conn, PREFERENCES)?;
+    Ok(saved
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default())
+}
+
+pub fn set_preferences(conn: &Connection, preferences: &Preferences) -> Result<()> {
+    let text = serde_json::to_string(preferences).map_err(|_| Error::Background)?;
+    set(conn, PREFERENCES, &text)
 }
 
 /// Checks a folder without touching it: whether `Movies` and `Shows` are there.
@@ -144,10 +196,21 @@ mod tests {
     }
 
     #[test]
-    fn the_keycaps_are_off_by_default() {
+    fn preferences_are_kept_and_new_ones_have_a_default() {
         let conn = open_in_memory();
-        assert!(!show_keys(&conn).unwrap());
-        set_show_keys(&conn, true).unwrap();
-        assert!(show_keys(&conn).unwrap());
+        assert_eq!(preferences(&conn).unwrap(), Preferences::default());
+        let mine = Preferences {
+            seek_step: 30,
+            motion: Motion::System,
+            ..Preferences::default()
+        };
+        set_preferences(&conn, &mine).unwrap();
+        assert_eq!(preferences(&conn).unwrap(), mine);
+
+        set(&conn, PREFERENCES, r#"{"seekStep": 5, "fromTheFuture": 1}"#).unwrap();
+        let old = preferences(&conn).unwrap();
+        assert!(old.seek_step == 5 && old.autoplay_next);
+        set(&conn, PREFERENCES, "not json").unwrap();
+        assert_eq!(preferences(&conn).unwrap(), Preferences::default());
     }
 }

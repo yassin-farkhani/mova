@@ -1,14 +1,19 @@
-// mpv options, from "Player defaults" in CLAUDE.md.
+// mpv options, from "Player defaults" in CLAUDE.md and the owner's settings.
 
-export const MPV_OPTIONS: Record<string, string | number | boolean> = {
+import type { Preferences } from "#lib/api/settings.ts";
+import { allCodes } from "#lib/settings/languages.ts";
+
+export const mpvOptions = (preferences: Preferences): Record<string, string | number | boolean> => ({
   vo: "gpu-next",
   // d3d11va on the Iris Xe; falls back to software decoding where unsafe.
-  hwdec: "auto-safe",
+  hwdec: preferences.hardwareDecoding ? "auto-safe" : "no",
   "keep-open": "yes",
   "force-window": "yes",
   idle: "yes",
-  alang: "eng,en",
-  slang: "eng,en",
+  ...(preferences.audioLanguage && { alang: allCodes(preferences.audioLanguage) }),
+  ...(preferences.subtitleLanguage && { slang: allCodes(preferences.subtitleLanguage) }),
+  // Not by hiding them: S picks a track, and it has to show.
+  ...(!preferences.subtitlesOn && { sid: "no" }),
   "sub-visibility": "yes",
   "sub-auto": "fuzzy",
   "hr-seek": "yes",
@@ -18,12 +23,9 @@ export const MPV_OPTIONS: Record<string, string | number | boolean> = {
   "input-vo-keyboard": "no",
   "input-cursor": "no",
   "cursor-autohide": "no",
-};
+});
 
-/** Seconds moved by ← and →, and with Shift. */
-export const SEEK_STEP = 10;
+/** Seconds moved by ← and → with Shift; without it, the owner chooses. */
 export const SEEK_STEP_LONG = 60;
-/** The next video is announced this many seconds before the end of the one that plays. */
-export const COUNTDOWN = 10;
 /** Volume moved by ↑ and ↓, in percent. */
 export const VOLUME_STEP = 5;

@@ -15,5 +15,3 @@ export interface AppStatus {
 
 /** Asks GitHub, so it can take some seconds. */
 export const appStatus = () => invoke<AppStatus>("app_status");
-/** Opens the latest release in the browser. */
-export const openReleasePage = () => invoke<void>("open_release_page");

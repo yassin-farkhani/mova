@@ -95,7 +95,7 @@ Everything visual comes from `design/`. Read `design/README.md` and `design/comp
 
 ## Player defaults
 
-Audio and subtitles in English (`alang=eng,en`, `slang=eng,en`, subtitles on). `hwdec=auto-safe` (d3d11va on the Iris Xe; the Windows graphics preference for Mova should be "Power saving"). `keep-open=yes`. External subtitles next to the file are loaded (`sub-auto=fuzzy`). A movie or episode counts as watched past 92 % or with less than 3 minutes left (the second only from 20 minutes long). The first 10 s are only a look and are not saved. The audio and subtitles the owner picks are remembered per movie and per show. At the end of an episode, "Up next" counts down 10 s and plays the next one.
+These are the defaults; decoding, seek step, autoplay, countdown and languages can be changed in Settings. Audio and subtitles in English (`alang=eng,en`, `slang=eng,en`, subtitles on). `hwdec=auto-safe` (d3d11va on the Iris Xe; the Windows graphics preference for Mova should be "Power saving"). `keep-open=yes`. External subtitles next to the file are loaded (`sub-auto=fuzzy`). A movie or episode counts as watched past 92 % or with less than 3 minutes left (the second only from 20 minutes long). The first 10 s are only a look and are not saved. The audio and subtitles the owner picks are remembered per movie and per show. At the end of an episode, "Up next" counts down 10 s and plays the next one.
 
 ## Conventions
 

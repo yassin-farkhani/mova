@@ -1,24 +1,93 @@
 <script lang="ts">
-  // The first of the settings; the others come with phase 4
-  // (design/mockups/settings.html).
+  // Sections on the left, their settings on the right (design/mockups/settings.html).
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
-  import { appearance } from "#lib/library/appearance.svelte.ts";
-  import { openLayer } from "#lib/nav/layers.svelte.ts";
+  import { openLayer, stepFocus } from "#lib/nav/layers.svelte.ts";
+  import AboutSettings from "#lib/settings/AboutSettings.svelte";
+  import AppearanceSettings from "#lib/settings/AppearanceSettings.svelte";
+  import EditsDialog from "#lib/settings/EditsDialog.svelte";
+  import KeyDialog from "#lib/settings/KeyDialog.svelte";
+  import LanguageSettings from "#lib/settings/LanguageSettings.svelte";
+  import LibrarySettings from "#lib/settings/LibrarySettings.svelte";
+  import LicensesDialog from "#lib/settings/LicensesDialog.svelte";
+  import PlaybackSettings from "#lib/settings/PlaybackSettings.svelte";
+  import TmdbSettings from "#lib/settings/TmdbSettings.svelte";
+  import type { SettingsDialog } from "#lib/settings/words.ts";
 
-  let keys: HTMLButtonElement;
-  let focused = $state(false);
+  const SECTIONS = [
+    { name: "Library", icon: "add-folder" },
+    { name: "Playback", icon: "play" },
+    { name: "Languages", icon: "subtitles" },
+    { name: "Appearance", icon: "favorites" },
+    { name: "TMDB", icon: "search" },
+    { name: "About", icon: "details" },
+  ];
+  const DIALOGS = { edits: EditsDialog, key: KeyDialog, licenses: LicensesDialog };
 
-  const toggle = () => void appearance.setKeys(!appearance.keys);
+  let sections: HTMLElement;
+  let panel: HTMLElement;
+  let shown = $state.raw(SECTIONS[0]);
+  let dialog: SettingsDialog | undefined = $state();
+  const onopen = (which: SettingsDialog) => void (dialog = which);
+  const Dialog = $derived(dialog && DIALOGS[dialog]);
+  /** The control the keys act on, or nothing while a section has the focus. */
+  let control: HTMLElement | undefined = $state.raw();
+
+  const toSections = () => sections.querySelector<HTMLElement>("[aria-current]")?.focus();
+  const toPanel = () => panel.querySelector<HTMLElement>("button, select")?.focus();
+
+  function use() {
+    if (control instanceof HTMLSelectElement) control.showPicker();
+    else control?.click();
+  }
+
+  /** ↑ and ↓ without wrapping around: below the last one is the dock. */
+  function step(container: HTMLElement, by: 1 | -1): boolean {
+    const stops = [...container.querySelectorAll("button, select")];
+    const to = stops.indexOf(document.activeElement as HTMLElement) + by;
+    if (to >= stops.length) return false;
+    if (to >= 0) stepFocus(container, by);
+    return true;
+  }
+
+  function onkey(event: KeyboardEvent): boolean {
+    if (event.ctrlKey) return false;
+    const { activeElement } = document;
+    const inPanel = panel.contains(activeElement);
+    if (!inPanel && !sections.contains(activeElement)) return false;
+    switch (event.key) {
+      case "ArrowUp":
+        return step(inPanel ? panel : sections, -1);
+      case "ArrowDown":
+        return step(inPanel ? panel : sections, 1);
+      case "ArrowRight":
+        if (!inPanel) toPanel();
+        return true;
+      case "ArrowLeft":
+        if (inPanel) toSections();
+        return true;
+      case "Enter":
+        // A button would do it by itself; a select would not.
+        if (inPanel) use();
+        else toPanel();
+        return true;
+      case "Escape":
+        if (inPanel) toSections();
+        return inPanel;
+      default:
+        return false;
+    }
+  }
 
   onMount(() => {
-    keys.focus();
+    toSections();
     return openLayer({
       hints: () => ({
-        left: [{ key: "Esc", text: "Back", run: () => void goto("/movies") }],
-        right: [{ key: "Enter", text: "Change", run: toggle }],
+        left: [{ key: "Esc", text: "Back", run: () => (control ? toSections() : void goto("/movies")) }],
+        right: control ? [{ key: "Enter", text: "Change", run: use }] : [{ key: "→", text: "Options", run: toPanel }],
       }),
-      focus: () => keys.focus(),
+      onkey,
+      focus: () => (control?.isConnected ? control.focus() : toSections()),
     });
   });
 </script>
@@ -31,16 +100,46 @@
   </div>
 </header>
 
-<section class="st-panel mova-glass" aria-labelledby="appearance">
-  <h2 id="appearance">Appearance</h2>
-  <label class={["mova-row mova-ring", { "is-selected": focused }]}>
-    <span class="mova-row__text">
-      <span class="mova-row__title">Shortcut keys on buttons</span>
-      <span class="mova-row__desc">Show the small white keys on top of the buttons, here and in the player. The keys work either way</span>
-    </span>
-    <button bind:this={keys} class="mova-toggle" role="switch" aria-checked={appearance.keys} aria-label="Shortcut keys on buttons" onclick={toggle} onfocus={() => (focused = true)} onblur={() => (focused = false)}></button>
-  </label>
+<nav class="st-cats" aria-label="Settings" bind:this={sections}>
+  {#each SECTIONS as section (section.name)}
+    <button
+      class={["st-cat", { "is-on": section === shown }]}
+      aria-current={section === shown ? "true" : undefined}
+      onfocus={() => {
+        shown = section;
+        control = undefined;
+      }}
+    >
+      <img class="mova-gicon" src="/brand/icons/{section.icon}.png" width="64" height="64" alt="" draggable="false" />{section.name}
+    </button>
+  {/each}
+</nav>
+
+<section class="st-panel mova-glass" aria-labelledby="section" bind:this={panel} onfocusin={(event) => (control = event.target as HTMLElement)}>
+  {#key shown}
+    <div class="view">
+      <h2 id="section">{shown.name}</h2>
+      {#if shown.name === "Library"}
+        <LibrarySettings {onopen} />
+      {:else if shown.name === "Playback"}
+        <PlaybackSettings />
+      {:else if shown.name === "Languages"}
+        <LanguageSettings />
+      {:else if shown.name === "Appearance"}
+        <AppearanceSettings />
+      {:else if shown.name === "TMDB"}
+        <TmdbSettings {onopen} />
+      {:else}
+        <AboutSettings {onopen} />
+      {/if}
+    </div>
+  {/key}
+  <p class="st-legal">
+    <img src="/brand/tmdb.svg" width="180" height="13" alt="TMDB" draggable="false" />This product uses the TMDB API but is not endorsed or certified by TMDB.
+  </p>
 </section>
+
+{#if Dialog}<Dialog onclose={() => (dialog = undefined)} />{/if}
 
 <style>
   .rv-head {
@@ -48,17 +147,39 @@
     top: calc(40px - var(--bleed-y));
   }
   .st-panel {
-    left: 96px;
-    height: auto;
     /* Not a blur over all that moves behind it. */
     backdrop-filter: none;
     background: linear-gradient(180deg, var(--glass-shine) 0%, rgba(255, 255, 255, 0) 38%), var(--glass-strong);
   }
-  label {
-    cursor: pointer;
-  }
-  button {
-    padding: 0;
+  .st-cat {
     outline: none;
+    cursor: pointer;
+    text-align: left;
+    transition:
+      transform var(--duration-hover) var(--ease-spring),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .st-cat:focus {
+    transform: scale(1.02);
+  }
+  /* The keys are in the settings: the section only stays marked. */
+  .st-cat.is-on:not(:focus) {
+    box-shadow: none;
+  }
+  .view {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: view-in 320ms var(--ease-out);
+  }
+  @keyframes view-in {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+  }
+  .st-legal {
+    margin-bottom: 0;
+    gap: 16px;
   }
 </style>

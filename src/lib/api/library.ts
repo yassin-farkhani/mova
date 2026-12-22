@@ -174,6 +174,8 @@ export interface ScanStatus {
   total: number;
   /** What went wrong in the last scan. */
   problem: string | null;
+  /** When the last one ended, in seconds, since Mova was opened. */
+  finishedAt: number | null;
 }
 
 export const getLibrary = () => invoke<Library>("get_library");

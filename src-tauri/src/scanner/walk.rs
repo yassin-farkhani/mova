@@ -126,8 +126,8 @@ fn assign_subtitles(videos: &mut [Video], subtitles: Vec<(String, String)>) {
 }
 
 /// What a folder holds, in the order Explorer shows it. `key` is its path from
-/// the Mova folder.
-fn list(root: &Path, key: &str) -> Result<Listing> {
+/// the Mova folder. `skip` leaves samples, trailers and extras out.
+fn list(root: &Path, key: &str, skip: bool) -> Result<Listing> {
     let mut entries = Vec::new();
     for entry in fs::read_dir(root.join(key))? {
         let entry = entry?;
@@ -162,7 +162,7 @@ fn list(root: &Path, key: &str) -> Result<Listing> {
             continue;
         };
         let path = format!("{key}/{name}");
-        if VIDEOS.contains(&extension.as_str()) && !names::is_skipped_file(stem) {
+        if VIDEOS.contains(&extension.as_str()) && !(skip && names::is_skipped_file(stem)) {
             let modified = metadata.modified()?.duration_since(UNIX_EPOCH);
             listing.videos.push(Video {
                 stem: stem.to_owned(),
@@ -183,7 +183,7 @@ fn list(root: &Path, key: &str) -> Result<Listing> {
 }
 
 /// The keys of everything directly in `Movies` and `Shows` that could be an entry.
-pub fn entry_keys(root: &Path) -> Result<Vec<String>> {
+pub fn entry_keys(root: &Path, skip: bool) -> Result<Vec<String>> {
     // Without this, an unplugged disk would look like an empty library.
     fs::read_dir(root)?;
     let mut keys = Vec::new();
@@ -191,14 +191,14 @@ pub fn entry_keys(root: &Path) -> Result<Vec<String>> {
         if !root.join(section).exists() {
             continue;
         }
-        let listing = list(root, section)?;
+        let listing = list(root, section, skip)?;
         if section == MOVIES {
             keys.extend(listing.videos.into_iter().map(|v| v.file.path));
         }
         let folders = listing.folders.into_iter();
         keys.extend(
             folders
-                .filter(|f| !names::is_skipped_folder(f))
+                .filter(|f| !(skip && names::is_skipped_folder(f)))
                 .map(|f| format!("{section}/{f}")),
         );
     }
@@ -207,7 +207,7 @@ pub fn entry_keys(root: &Path) -> Result<Vec<String>> {
 
 /// Reads one movie, saga or show. An empty list means there is none (any more);
 /// an error, that it could not be read and nothing is known.
-pub fn read_entry(root: &Path, key: &str) -> Result<Vec<FoundItem>> {
+pub fn read_entry(root: &Path, key: &str, skip: bool) -> Result<Vec<FoundItem>> {
     fs::read_dir(root)?;
     let Some((section, name)) = key.split_once('/') else {
         return Ok(vec![]);
@@ -218,15 +218,15 @@ pub fn read_entry(root: &Path, key: &str) -> Result<Vec<FoundItem>> {
         Err(error) => return Err(error.into()),
     };
     match (section, metadata.is_dir()) {
-        _ if name.contains('/') || names::is_skipped_folder(name) => Ok(vec![]),
-        (MOVIES, true) => read_movie_folder(root, key, name),
+        _ if name.contains('/') || (skip && names::is_skipped_folder(name)) => Ok(vec![]),
+        (MOVIES, true) => read_movie_folder(root, key, name, skip),
         (MOVIES, false) => {
             // Listed with its neighbours, because its subtitles are among them.
-            let listing = list(root, section)?;
+            let listing = list(root, section, skip)?;
             let video = listing.videos.into_iter().find(|v| v.name == name);
             Ok(video.map(movie_file).into_iter().collect())
         }
-        (SHOWS, true) => read_show(root, key, name),
+        (SHOWS, true) => read_show(root, key, name, skip),
         _ => Ok(vec![]),
     }
 }
@@ -241,8 +241,8 @@ fn movie_file(video: Video) -> FoundItem {
     }
 }
 
-fn read_movie_folder(root: &Path, key: &str, name: &str) -> Result<Vec<FoundItem>> {
-    let mut videos = list(root, key)?.videos;
+fn read_movie_folder(root: &Path, key: &str, name: &str, skip: bool) -> Result<Vec<FoundItem>> {
+    let mut videos = list(root, key, skip)?.videos;
     let title = names::title(name);
     let folder = |kind, year| FoundItem {
         year,
@@ -282,8 +282,8 @@ fn episode(video: Video, parent: &str, position: usize) -> FoundItem {
     .inside(parent, position)
 }
 
-fn read_show(root: &Path, key: &str, name: &str) -> Result<Vec<FoundItem>> {
-    let listing = list(root, key)?;
+fn read_show(root: &Path, key: &str, name: &str, skip: bool) -> Result<Vec<FoundItem>> {
+    let listing = list(root, key, skip)?;
     let title = names::title(name);
     let mut items = vec![FoundItem {
         year: title.year,
@@ -291,7 +291,7 @@ fn read_show(root: &Path, key: &str, name: &str) -> Result<Vec<FoundItem>> {
     }];
     for (i, folder) in listing.folders.iter().enumerate() {
         let season = format!("{key}/{folder}");
-        let videos = list(root, &season)?.videos;
+        let videos = list(root, &season, skip)?.videos;
         // Folders with artwork or subtitles are not seasons.
         if videos.is_empty() {
             continue;
@@ -299,7 +299,7 @@ fn read_show(root: &Path, key: &str, name: &str) -> Result<Vec<FoundItem>> {
         items.push(
             FoundItem {
                 number: names::season_number(folder),
-                skipped: names::is_skipped_folder(folder),
+                skipped: skip && names::is_skipped_folder(folder),
                 ..FoundItem::new(season.clone(), Kind::Season, folder, folder.clone())
             }
             .inside(key, i),
@@ -333,7 +333,7 @@ mod tests {
     }
 
     fn read(dir: &TempDir, key: &str) -> Vec<FoundItem> {
-        read_entry(dir.path(), key).unwrap()
+        read_entry(dir.path(), key, true).unwrap()
     }
 
     /// Kind, name, year or number, and key without the entry's own path.
@@ -359,15 +359,19 @@ mod tests {
             "Other/film.mkv",
         ]);
         assert_eq!(
-            entry_keys(dir.path()).unwrap(),
+            entry_keys(dir.path(), true).unwrap(),
             [
                 "Movies/Sintel (2010).mkv",
                 "Movies/Big Buck Bunny",
                 "Shows/Night Harbor"
             ]
         );
-        assert!(entry_keys(&dir.path().join("unplugged")).is_err());
-        assert!(entry_keys(&dir.path().join("Other")).unwrap().is_empty());
+        assert!(entry_keys(&dir.path().join("unplugged"), true).is_err());
+        assert!(
+            entry_keys(&dir.path().join("Other"), true)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -490,5 +494,16 @@ mod tests {
         assert_eq!(subtitles(&show[3]), [("Episode 10.srt".to_owned(), None)]);
         let movie = read(&dir, "Movies/Sintel");
         assert_eq!(subtitles(&movie[0]), [("English.srt".to_owned(), None)]);
+    }
+
+    #[test]
+    fn extras_count_when_the_owner_wants_them() {
+        let dir = library(&["Movies/Bunny/bunny.mkv", "Movies/Bunny/sample.mkv"]);
+        let kinds = |skip| {
+            let items = read_entry(dir.path(), "Movies/Bunny", skip).unwrap();
+            items.iter().map(|i| i.kind).collect::<Vec<_>>()
+        };
+        assert_eq!(kinds(true), [Kind::Movie]);
+        assert_eq!(kinds(false), [Kind::Saga, Kind::Movie, Kind::Movie]);
     }
 }

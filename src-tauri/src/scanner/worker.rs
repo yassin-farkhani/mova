@@ -14,10 +14,11 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::probe::{self, Prober};
 use super::watch::FolderWatcher;
 use super::{enrich, store, walk};
+use crate::db::now;
 use crate::error::{Error, Result};
 use crate::library::Snapshot;
 use crate::state::Mova;
-use crate::{library, settings};
+use crate::{images, library, settings};
 
 pub const PROGRESS: &str = "library://scan-progress";
 pub const LIBRARY_CHANGED: &str = "library://changed";
@@ -36,6 +37,8 @@ pub enum Job {
     Complete(String),
     /// The setting that watches the folder changed.
     Watch,
+    /// Delete every picture and download them again.
+    RenewImages,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -46,6 +49,8 @@ pub struct ScanStatus {
     pub total: usize,
     /// What went wrong in the last scan, for the screen.
     pub problem: Option<String>,
+    /// When the last scan ended, since Mova was opened.
+    pub finished_at: Option<i64>,
 }
 
 pub struct Worker {
@@ -57,6 +62,7 @@ pub struct Worker {
     queue: VecDeque<String>,
     done: usize,
     problem: Option<String>,
+    finished_at: Option<i64>,
     changed: bool,
     /// TMDB failed or there is no key: do not ask again during this scan.
     offline: bool,
@@ -77,6 +83,7 @@ impl Worker {
             queue: VecDeque::new(),
             done: 0,
             problem: None,
+            finished_at: None,
             // The first scan always fills the search index: an upgrade leaves it empty.
             changed: true,
             offline: false,
@@ -125,6 +132,7 @@ impl Worker {
                 Ok(())
             }
             Job::Watch => self.watch(),
+            Job::RenewImages => self.renew_images(),
         };
         self.note(result);
     }
@@ -147,6 +155,10 @@ impl Worker {
             )));
         }
         Ok(Some(root))
+    }
+
+    fn skips_extras(&self) -> Result<bool> {
+        Ok(settings::preferences(&self.conn)?.skip_extras)
     }
 
     /// Starts or stops watching, by the setting and the folder there is now.
@@ -178,7 +190,7 @@ impl Worker {
             return Ok(());
         };
         self.report(true, 0);
-        let keys = walk::entry_keys(&root)?;
+        let keys = walk::entry_keys(&root, self.skips_extras()?)?;
         let present: HashSet<&str> = keys.iter().map(String::as_str).collect();
         self.changed |= store::remove_missing(&self.conn, &present)?;
         for key in &keys {
@@ -190,6 +202,13 @@ impl Worker {
         self.done = 0;
         self.announce(true);
         Ok(())
+    }
+
+    fn renew_images(&mut self) -> Result<()> {
+        let folder = self.app.state::<Mova>().image_dir.clone();
+        images::clear(&self.conn, &folder)?;
+        self.changed = true;
+        self.scan_all()
     }
 
     fn scan_entry(&mut self, key: &str) -> Result<()> {
@@ -211,7 +230,7 @@ impl Worker {
     }
 
     fn read_folder(&mut self, root: &Path, key: &str) -> Result<()> {
-        let found = walk::read_entry(root, key)?;
+        let found = walk::read_entry(root, key, self.skips_extras()?)?;
         self.changed |= store::save_entry(&mut self.conn, key, &found)?;
         Ok(())
     }
@@ -284,6 +303,7 @@ impl Worker {
         self.prober.close();
         self.announce(true);
         self.done = 0;
+        self.finished_at = Some(now());
         self.report(false, 0);
     }
 
@@ -307,6 +327,7 @@ impl Worker {
             done: self.done,
             total: self.done + left + current,
             problem: self.problem.clone(),
+            finished_at: self.finished_at,
         };
         let mova = self.app.state::<Mova>();
         if mova.set_scan_status(&status) {

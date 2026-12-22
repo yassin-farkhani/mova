@@ -73,6 +73,27 @@ pub struct Wanted {
     pub tmdb_path: String,
 }
 
+/// Deletes every cached picture. Nothing else is kept in that folder.
+pub fn clear(conn: &Connection, folder: &Path) -> Result<()> {
+    conn.execute("DELETE FROM images", [])?;
+    for entry in fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.is_file() {
+            fs::remove_file(path)?;
+        }
+    }
+    Ok(())
+}
+
+/// How much room the cached pictures take, in bytes.
+pub fn size(folder: &Path) -> Result<u64> {
+    let mut total = 0;
+    for entry in fs::read_dir(folder)? {
+        total += entry?.metadata()?.len();
+    }
+    Ok(total)
+}
+
 /// TMDB's image paths are one plain name. Anything else is refused, because it
 /// becomes part of a URL and of a file name.
 pub fn is_image_path(path: &str) -> bool {

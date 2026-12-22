@@ -1,6 +1,7 @@
 <script lang="ts">
   // "Shortcuts and help": the keys of CLAUDE.md, by where they work.
-  import Overlay from "./Overlay.svelte";
+  import { preferences } from "#lib/settings/preferences.svelte.ts";
+  import Dialog from "./Dialog.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -31,7 +32,8 @@
       title: "Player",
       keys: [
         ["Space", "Play or pause"],
-        ["← →", "10 seconds"],
+        ["← →", `${preferences().seekStep} seconds`],
+        ["⇧ ← →", "A minute"],
         ["↑ ↓", "Volume"],
         ["M", "Mute"],
         ["F", "Fullscreen"],
@@ -43,50 +45,22 @@
   ];
 </script>
 
-<Overlay {onclose} hints={() => ({ left: [{ key: "Esc", text: "Close", run: onclose }] })}>
-  <div class="mova-dialog" role="dialog" aria-modal="true" aria-label="Shortcuts">
-    <h2 class="mova-dialog__title">Shortcuts</h2>
-    <div class="groups">
-      {#each GROUPS as group (group.title)}
-        <section>
-          <h3>{group.title}</h3>
-          <dl>
-            {#each group.keys as [key, text] (text)}
-              <div><dt><span class="mova-key">{key}</span></dt><dd>{text}</dd></div>
-            {/each}
-          </dl>
-        </section>
-      {/each}
-    </div>
+<Dialog title="Shortcuts" width={1180} {onclose} hints={() => ({ left: [{ key: "Esc", text: "Close", run: onclose }] })}>
+  <div class="groups">
+    {#each GROUPS as group (group.title)}
+      <section>
+        <h3>{group.title}</h3>
+        <dl>
+          {#each group.keys as [key, text] (text)}
+            <div><dt><span class="mova-key">{key}</span></dt><dd>{text}</dd></div>
+          {/each}
+        </dl>
+      </section>
+    {/each}
   </div>
-</Overlay>
+</Dialog>
 
 <style>
-  .mova-dialog {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 8;
-    width: 1180px;
-    padding: 40px 48px 44px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 30%), rgba(26, 23, 33, 0.95);
-    translate: -50% -56%;
-    animation: panel-in var(--duration-panel) var(--ease-spring);
-  }
-  @keyframes panel-in {
-    from {
-      opacity: 0;
-      transform: translateY(24px) scale(0.94);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  .mova-dialog__title {
-    font-size: 40px;
-    line-height: 46px;
-  }
   .groups {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

@@ -6,7 +6,7 @@
   import {
     chooseFolder,
     inspectFolder,
-    openTmdbKeyPage,
+    openWebPage,
     setMovaFolder,
     setTmdbKey,
     skipTmdbKey,
@@ -215,7 +215,7 @@
               disabled={busy}
             />
           </label>
-          <button class="mova-btn mova-ring" onclick={() => void attempt(openTmdbKeyPage)}>
+          <button class="mova-btn mova-ring" onclick={() => void attempt(() => openWebPage("tmdbKey"))}>
             <img class="mova-gicon" src="/brand/icons/search.png" width="40" height="40" alt="" draggable="false" />Get a key
           </button>
         </div>

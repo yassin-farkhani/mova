@@ -2,7 +2,6 @@
   import { onMount, tick, type Snippet } from "svelte";
   import { goto, onNavigate } from "$app/navigation";
   import { navigating, page } from "$app/state";
-  import { appearance } from "#lib/library/appearance.svelte.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { motionOn } from "#lib/motion/motion.ts";
   import { turnPage } from "#lib/motion/paging.ts";
@@ -14,6 +13,7 @@
   import { follow, isPage } from "#lib/nav/trail.svelte.ts";
   import { leavePlayer, playing, playNext, upNext } from "#lib/player/playing.svelte.ts";
   import { player } from "#lib/player/player.svelte.ts";
+  import { preferences } from "#lib/settings/preferences.svelte.ts";
   import PlayerView from "#lib/player/PlayerView.svelte";
   import QuitDialog from "#lib/panels/QuitDialog.svelte";
   import BackEdge from "#lib/components/BackEdge.svelte";
@@ -50,7 +50,8 @@
   });
 
   $effect(() => {
-    document.documentElement.toggleAttribute("data-keycaps", appearance.keys);
+    document.documentElement.toggleAttribute("data-keycaps", preferences().showKeys);
+    document.documentElement.dataset.motion = preferences().motion;
   });
 
   $effect(() => {

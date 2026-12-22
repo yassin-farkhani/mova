@@ -14,8 +14,8 @@
     onstay,
   }: {
     next: NextVideo;
-    /** Seconds until it plays. */
-    left: number;
+    /** Seconds until it plays; nothing when it waits for the owner. */
+    left?: number;
     /** Of the countdown that is left, 0 to 1. */
     share: number;
     onplay: () => void;
@@ -28,14 +28,18 @@
 </script>
 
 <section class="card" aria-label="Up next" out:fade>
-  <div class="picture">
-    {#if picture}<img src={picture} alt="" draggable="false" />{/if}
-    <svg viewBox="0 0 48 48" width="54" height="54" aria-hidden="true">
-      <circle cx="24" cy="24" r="20" />
-      <circle class="ring" cx="24" cy="24" r="20" pathLength="1" style:stroke-dashoffset={1 - share} />
-      <text x="24" y="25">{Math.ceil(left)}</text>
-    </svg>
-  </div>
+  {#if picture || left !== undefined}
+    <div class="picture">
+      {#if picture}<img src={picture} alt="" draggable="false" />{/if}
+      {#if left !== undefined}
+        <svg viewBox="0 0 48 48" width="54" height="54" aria-hidden="true">
+          <circle cx="24" cy="24" r="20" />
+          <circle class="ring" cx="24" cy="24" r="20" pathLength="1" style:stroke-dashoffset={1 - share} />
+          <text x="24" y="25">{Math.ceil(left)}</text>
+        </svg>
+      {/if}
+    </div>
+  {/if}
   <div class="about">
     <div role="status">
       <small>{["Up next", next.code].filter(Boolean).join(" · ")}</small>

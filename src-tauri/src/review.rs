@@ -365,7 +365,7 @@ mod tests {
         for file in files {
             let key: Vec<&str> = file.split('/').take(2).collect();
             let key = key.join("/");
-            let found = read_entry(dir.path(), &key).unwrap();
+            let found = read_entry(dir.path(), &key, true).unwrap();
             save_entry(&mut conn, &key, &found).unwrap();
         }
         conn

@@ -8,12 +8,13 @@
   // has been scanned, Mova itself and whether it is the newest one, and the window
   // buttons (design/motion.md, Status).
   import { onMount, untrack } from "svelte";
-  import { appStatus, openReleasePage, type AppStatus } from "#lib/api/updates.ts";
+  import { openWebPage } from "#lib/api/settings.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { plural } from "#lib/library/describe.ts";
   import { moviesOf } from "#lib/library/watching.ts";
   import { notify } from "#lib/nav/notice.svelte.ts";
   import { playing } from "#lib/player/playing.svelte.ts";
+  import { checkForUpdates, mova } from "#lib/settings/app.svelte.ts";
   import Icon from "./Icon.svelte";
   import WindowButtons from "./WindowButtons.svelte";
 
@@ -22,9 +23,8 @@
   const waiting = $derived(library.review.length);
   const scan = $derived(library.scan);
 
-  /** Asked once, when Mova starts. */
-  let app: AppStatus | undefined = $state.raw();
-  onMount(() => void appStatus().then((status) => (app = status), notify));
+  const app = $derived(mova());
+  onMount(() => void (app ?? checkForUpdates()));
 
   /** The bell rings at two moments only: when Mova starts and when a video is left. The rest
       of the time it has no animation that anything could restart. */
@@ -70,7 +70,7 @@
   </span>
   <span class="mv-status__sep"></span>
   {#if app?.release.kind === "newer"}
-    <button class="part" tabindex="-1" onclick={() => void openReleasePage().catch(notify)}>
+    <button class="part" tabindex="-1" onclick={() => void openWebPage("release").catch(notify)}>
       <b class="newer">Update available</b>
       <small>Get Mova {app.release.version}</small>
     </button>

@@ -13,7 +13,8 @@ import {
   type MpvObservableProperty,
 } from "tauri-plugin-libmpv-api";
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import { MPV_OPTIONS, VOLUME_STEP } from "./options.ts";
+import { preferences } from "#lib/settings/preferences.svelte.ts";
+import { mpvOptions, VOLUME_STEP } from "./options.ts";
 import type { TrackChoice } from "#lib/api/playback.ts";
 import { parseTrackList, sameTrack, type TrackLists } from "./tracks.ts";
 
@@ -142,7 +143,7 @@ class Player {
     // An instance left by a page reload would skip init and never re-send its
     // current state, so start from a fresh one.
     await destroy();
-    await init({ initialOptions: MPV_OPTIONS, observedProperties: OBSERVED });
+    await init({ initialOptions: mpvOptions(preferences()), observedProperties: OBSERVED });
     this.#timer = setInterval(() => {
       this.position = this.#rawPosition;
       if (++this.#tick % (1000 / POSITION_INTERVAL_MS) === 0) {

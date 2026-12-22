@@ -70,14 +70,15 @@ pub fn run() {
             commands::inspect_folder,
             commands::set_mova_folder,
             commands::set_watch_folder,
-            commands::set_show_keys,
+            commands::set_preferences,
+            commands::image_cache_size,
+            commands::renew_images,
             commands::set_tmdb_key,
             commands::check_tmdb_key,
             commands::delete_tmdb_key,
             commands::skip_tmdb_key,
-            commands::open_tmdb_key_page,
+            commands::open_web_page,
             commands::app_status,
-            commands::open_release_page,
             commands::open_mova_folder,
             commands::rescan,
             commands::scan_status,
@@ -104,6 +105,8 @@ pub fn run() {
             commands::save_edits,
             commands::reset_override,
             commands::reset_overrides,
+            commands::list_edits,
+            commands::reset_entry,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

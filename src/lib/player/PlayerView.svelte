@@ -12,7 +12,8 @@
   import { player } from "./player.svelte.ts";
   import { pickAudio, pickSubtitle } from "./playing.svelte.ts";
   import { formatTime } from "./format.ts";
-  import { COUNTDOWN, SEEK_STEP, SEEK_STEP_LONG } from "./options.ts";
+  import { preferences } from "#lib/settings/preferences.svelte.ts";
+  import { SEEK_STEP_LONG } from "./options.ts";
   import SeekBar from "./SeekBar.svelte";
   import type { NextVideo } from "#lib/library/videos.ts";
   import TrackMenu from "./TrackMenu.svelte";
@@ -53,14 +54,16 @@
 
   /** Real seconds, whatever the speed. */
   const left = $derived(Math.max(0, player.duration - player.position) / player.speed);
-  const ending = $derived(player.active && player.duration > 0 && (left <= COUNTDOWN || player.ended));
+  const { seekStep, autoplayNext, countdown } = $derived(preferences());
+  /** Without autoplay the next one is only offered, once this one is over. */
+  const ending = $derived(player.active && player.duration > 0 && (player.ended || (autoplayNext && left <= countdown)));
   /** The owner wants to see this one to its last picture. */
   let staying = $state(false);
   const announced = $derived(next !== undefined && ending && !staying);
   $effect(() => {
     // Going back, or on to another video, asks again.
     if (!ending) staying = false;
-    else if (player.ended && announced) onnext();
+    else if (autoplayNext && player.ended && announced) onnext();
   });
 
   const visible = $derived(awake || player.paused || menu !== null);
@@ -111,11 +114,11 @@
         press(playButton);
         break;
       case "ArrowLeft":
-        seek(-(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP));
+        seek(-(event.shiftKey ? SEEK_STEP_LONG : seekStep));
         press(backButton);
         break;
       case "ArrowRight":
-        seek(event.shiftKey ? SEEK_STEP_LONG : SEEK_STEP);
+        seek(event.shiftKey ? SEEK_STEP_LONG : seekStep);
         press(forwardButton);
         break;
       case "ArrowUp":
@@ -233,7 +236,7 @@
     {/if}
 
     {#if next && announced && !menu}
-      <UpNext {next} {left} share={Math.min(1, left / COUNTDOWN)} onplay={onnext} onstay={() => (staying = true)} />
+      <UpNext {next} left={autoplayNext ? left : undefined} share={Math.min(1, left / countdown)} onplay={onnext} onstay={() => (staying = true)} />
     {/if}
 
     <div class="pl-bar bottom">
@@ -254,7 +257,7 @@
       </div>
 
       <div class="pl-row">
-        <button bind:this={backButton} class="pl-btn" aria-label="Back 10 seconds" onclick={() => seek(-SEEK_STEP)}>
+        <button bind:this={backButton} class="pl-btn" aria-label="Back {seekStep} seconds" onclick={() => seek(-seekStep)}>
           <img class="mova-gicon" src="/brand/icons/seek-backward.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">←</span>
         </button>
@@ -264,7 +267,7 @@
           {/key}
           <span class="mv-tag">Space</span>
         </button>
-        <button bind:this={forwardButton} class="pl-btn" aria-label="Forward 10 seconds" onclick={() => seek(SEEK_STEP)}>
+        <button bind:this={forwardButton} class="pl-btn" aria-label="Forward {seekStep} seconds" onclick={() => seek(seekStep)}>
           <img class="mova-gicon" src="/brand/icons/seek-forward.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">→</span>
         </button>

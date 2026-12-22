@@ -90,4 +90,16 @@ export const saveEdits = (key: string, edits: Edit[]) => invoke<void>("save_edit
 export const setOverride = (key: string, field: Field, value: string) =>
   invoke<void>("set_override", { key, field, value });
 export const resetOverride = (key: string, field: Field) => invoke<void>("reset_override", { key, field });
+/** The edits of one movie, saga or show, and of what is inside it. */
+export interface EditedEntry {
+  key: string;
+  /** Those of its own. */
+  fields: Field[];
+  /** How many things inside it have edits. */
+  inside: number;
+}
+/** Also those whose folder is away. */
+export const listEdits = () => invoke<EditedEntry[]>("list_edits");
+/** Takes back every edit of an entry and of what is inside it. */
+export const resetEntry = (key: string) => invoke<void>("reset_entry", { key });
 export const resetOverrides = (key: string) => invoke<void>("reset_overrides", { key });

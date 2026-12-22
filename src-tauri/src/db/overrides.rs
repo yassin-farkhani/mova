@@ -1,10 +1,10 @@
 //! The owner's edits. They never touch the disk: each one is a row applied on
 //! top of what the folders and TMDB say, and resetting a field deletes its row.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use rusqlite::{Connection, params};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::now;
 use crate::error::{Error, Result};
@@ -121,6 +121,51 @@ pub fn reset_all(conn: &Connection, key: &str) -> Result<()> {
     Ok(())
 }
 
+/// Also what is inside it: the movies of a saga, the seasons and episodes of a show.
+pub fn reset_entry(conn: &Connection, key: &str) -> Result<()> {
+    conn.execute(
+        "DELETE FROM overrides
+         WHERE item_key = ?1 OR substr(item_key, 1, length(?1) + 1) = ?1 || '/'",
+        [key],
+    )?;
+    Ok(())
+}
+
+/// The edits of one movie, saga or show.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct EditedEntry {
+    pub key: String,
+    pub fields: Vec<String>,
+    /// How many things inside it have edits of their own.
+    pub inside: usize,
+}
+
+pub fn edited_entries(conn: &Connection) -> Result<Vec<EditedEntry>> {
+    let mut statement =
+        conn.prepare("SELECT item_key, field FROM overrides ORDER BY item_key, updated_at")?;
+    let mut rows = statement.query([])?;
+    let mut entries: BTreeMap<String, (Vec<String>, BTreeSet<String>)> = BTreeMap::new();
+    while let Some(row) = rows.next()? {
+        let key: String = row.get(0)?;
+        // "Shows/Name/Season 1/file.mkv" belongs to "Shows/Name".
+        let entry = key.split('/').take(2).collect::<Vec<_>>().join("/");
+        let (fields, inside) = entries.entry(entry.clone()).or_default();
+        if key == entry {
+            fields.push(row.get(1)?);
+        } else {
+            inside.insert(key);
+        }
+    }
+    let entries = entries
+        .into_iter()
+        .map(|(key, (fields, inside))| EditedEntry {
+            key,
+            fields,
+            inside: inside.len(),
+        });
+    Ok(entries.collect())
+}
+
 /// Every override, by item and field.
 #[derive(Default)]
 pub struct Overrides(HashMap<String, HashMap<Field, String>>);
@@ -220,5 +265,27 @@ mod tests {
         assert!(set(&conn, "k", Field::Poster, "../../secret.jpg").is_err());
         assert!(set(&conn, "k", Field::Poster, "/poster.jpg").is_ok());
         assert!(set(&conn, "k", Field::Number, "0").is_ok());
+    }
+
+    #[test]
+    fn lists_and_resets_the_edits_of_an_entry() {
+        let conn = open_in_memory();
+        for (key, field, value) in [
+            ("Shows/A", Field::Name, "Aa"),
+            ("Shows/A/S1/1.mkv", Field::Number, "2"),
+            ("Shows/A/S1/1.mkv", Field::Name, "One"),
+            ("Shows/A/S1/2.mkv", Field::Number, "1"),
+            ("Shows/AB", Field::Year, "2001"),
+        ] {
+            set(&conn, key, field, value).unwrap();
+        }
+        let found = edited_entries(&conn).unwrap();
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].fields, ["name"]);
+        assert_eq!(found[0].inside, 2);
+        reset_entry(&conn, "Shows/A").unwrap();
+        let left = edited_entries(&conn).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].key, "Shows/AB");
     }
 }
