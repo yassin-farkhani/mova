@@ -64,6 +64,7 @@ class Player {
   #rawPosition = 0;
   #positionEvents = 0;
   #tick = 0;
+  #closing = false;
 
   async start() {
     if (this.ready) return;
@@ -76,7 +77,7 @@ class Player {
           this.#rawPosition = data ?? 0;
           this.#positionEvents++;
           // Not from "idle-active": it also says no before the first file is open.
-          if (data !== null) this.active = true;
+          if (data !== null && !this.#closing) this.active = true;
           break;
         case "duration":
           this.duration = data ?? 0;
@@ -190,6 +191,9 @@ class Player {
 
   async dispose() {
     clearInterval(this.#timer);
+    // The page is solid again before the video goes from below it.
+    this.#closing = true;
+    this.active = false;
     try {
       await destroy();
     } finally {
@@ -197,7 +201,7 @@ class Player {
       this.#unlisten?.();
       this.#unlisten = undefined;
       this.ready = false;
-      this.active = false;
+      this.#closing = false;
     }
   }
 }
