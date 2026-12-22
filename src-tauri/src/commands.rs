@@ -1,14 +1,20 @@
 //! What the page can ask for. Thin: each command hands over to the module that
 //! does the work, on a thread where waiting for the disk or TMDB is fine.
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 
+use rusqlite::Connection;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use crate::db::{self, overrides, overrides::Field};
 use crate::error::{Error, Result};
+use crate::images::{ImageKind, Wanted};
 use crate::library::{self, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
-use crate::scanner::worker::{Job, ScanStatus};
+use crate::review::{self, Candidate, EpisodeNumber, ReviewItem};
+use crate::scanner::enrich;
+use crate::scanner::worker::{Job, ScanStatus, tell_page};
 use crate::secrets::TmdbKey;
 use crate::settings;
 use crate::state::Mova;
@@ -161,4 +167,158 @@ pub async fn file_tracks(app: AppHandle, path: String) -> Result<Vec<Track>> {
 #[tauri::command]
 pub async fn search_library(app: AppHandle, text: String) -> Result<Vec<SearchHit>> {
     run(app, move |mova| library::search(&mova.db(), &text, 60)).await
+}
+
+#[tauri::command]
+pub async fn review_list(app: AppHandle) -> Result<Vec<ReviewItem>> {
+    run(app, |mova| {
+        let library = snapshot(mova)?;
+        review::list(&mova.db(), &library)
+    })
+    .await
+}
+
+/// Applies an edit, shows it at once and lets the background work fetch what
+/// it needs. `key` is any item of the entry that changed.
+async fn edit(
+    app: AppHandle,
+    key: String,
+    change: impl FnOnce(&mut Connection, &Snapshot, &str) -> Result<()> + Send + 'static,
+) -> Result<()> {
+    let page = app.clone();
+    run(app, move |mova| {
+        let library = snapshot(mova)?;
+        if library.item(&key).is_none() {
+            return Err(Error::NotFound(key));
+        }
+        change(&mut mova.db(), &library, &key)?;
+        tell_page(&page);
+        // "Shows/Name/Season 1/file.mkv" belongs to "Shows/Name".
+        let entry: Vec<&str> = key.split('/').take(2).collect();
+        mova.send(Job::Complete(entry.join("/")))
+    })
+    .await
+}
+
+/// The owner says which TMDB title a movie or show is.
+#[tauri::command]
+pub async fn pick_match(app: AppHandle, key: String, tmdb_id: i64) -> Result<()> {
+    edit(app, key, move |conn, library, key| {
+        review::pick(conn, library, key, tmdb_id)
+    })
+    .await
+}
+
+/// "Not on TMDB": the item keeps the name of its folder.
+#[tauri::command]
+pub async fn keep_folder_name(app: AppHandle, key: String) -> Result<()> {
+    edit(app, key, review::keep_folder_name).await
+}
+
+/// Forgets a match, so Mova looks for one by itself again.
+#[tauri::command]
+pub async fn search_match_again(app: AppHandle, key: String) -> Result<()> {
+    edit(app, key, |conn, library, key| {
+        review::search_again(conn, library, key)
+    })
+    .await
+}
+
+/// Searches TMDB for a movie or show with the owner's own words.
+#[tauri::command]
+pub async fn search_tmdb(
+    app: AppHandle,
+    key: String,
+    query: String,
+    year: Option<i32>,
+) -> Result<Vec<Candidate>> {
+    run(app, move |mova| {
+        let library = snapshot(mova)?;
+        let item = library.item(&key).ok_or(Error::NotFound(key))?;
+        let query = query.trim();
+        if query.is_empty() {
+            return Ok(vec![]);
+        }
+        let found = mova.tmdb.search(enrich::title_kind(item), query, year)?;
+        Ok(found.into_iter().map(Candidate::from).collect())
+    })
+    .await
+}
+
+/// Downloads the posters of candidates; returns the file of each path.
+#[tauri::command]
+pub async fn candidate_posters(
+    app: AppHandle,
+    paths: Vec<String>,
+) -> Result<HashMap<String, String>> {
+    run(app, move |mova| {
+        let wanted = paths.iter().map(|path| Wanted {
+            kind: ImageKind::Poster,
+            tmdb_path: path.clone(),
+        });
+        // Its own connection, so other commands do not wait for the downloads.
+        let conn = db::open(&mova.db_path)?;
+        mova.images
+            .cache(&conn, &mova.image_dir, wanted.collect())?;
+        let library = Snapshot::load(&conn, &mova.image_dir)?;
+        let file = |path: String| Some((library.image(ImageKind::Poster, Some(&path))?, path));
+        let files = paths.into_iter().filter_map(file);
+        Ok(files.map(|(file, path)| (path, file)).collect())
+    })
+    .await
+}
+
+/// Says which season a folder is (0 is "Specials"), or which season a loose
+/// video belongs to.
+#[tauri::command]
+pub async fn assign_season(app: AppHandle, key: String, number: i32) -> Result<()> {
+    edit(app, key, move |conn, library, key| {
+        review::assign_season(conn, library, key, number)
+    })
+    .await
+}
+
+/// "Not part of the show", for a season folder or a video.
+#[tauri::command]
+pub async fn set_excluded(app: AppHandle, key: String, excluded: bool) -> Result<()> {
+    edit(app, key, move |conn, library, key| {
+        review::exclude(conn, library, key, excluded)
+    })
+    .await
+}
+
+/// Numbers episodes of one show.
+#[tauri::command]
+pub async fn number_episodes(app: AppHandle, episodes: Vec<EpisodeNumber>) -> Result<()> {
+    let Some(first) = episodes.first() else {
+        return Ok(());
+    };
+    let key = first.key.clone();
+    edit(app, key, move |conn, library, _| {
+        review::number_episodes(conn, library, &episodes)
+    })
+    .await
+}
+
+/// Edits one field of an item, in Mova only.
+#[tauri::command]
+pub async fn set_override(app: AppHandle, key: String, field: Field, value: String) -> Result<()> {
+    edit(app, key, move |conn, _, key| {
+        overrides::set(conn, key, field, &value)
+    })
+    .await
+}
+
+/// Goes back to what the folder or TMDB says.
+#[tauri::command]
+pub async fn reset_override(app: AppHandle, key: String, field: Field) -> Result<()> {
+    edit(app, key, move |conn, _, key| {
+        overrides::reset(conn, key, field)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn reset_overrides(app: AppHandle, key: String) -> Result<()> {
+    edit(app, key, |conn, _, key| overrides::reset_all(conn, key)).await
 }

@@ -4,6 +4,7 @@ pub mod error;
 mod images;
 pub mod library;
 mod names;
+mod review;
 mod scanner;
 mod secrets;
 mod settings;
@@ -68,6 +69,18 @@ pub fn run() {
             commands::get_show,
             commands::file_tracks,
             commands::search_library,
+            commands::review_list,
+            commands::pick_match,
+            commands::keep_folder_name,
+            commands::search_match_again,
+            commands::search_tmdb,
+            commands::candidate_posters,
+            commands::assign_season,
+            commands::set_excluded,
+            commands::number_episodes,
+            commands::set_override,
+            commands::reset_override,
+            commands::reset_overrides,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

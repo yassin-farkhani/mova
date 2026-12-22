@@ -20,6 +20,7 @@ use crate::{library, settings};
 
 pub const PROGRESS: &str = "library://scan-progress";
 pub const LIBRARY_CHANGED: &str = "library://changed";
+pub const REVIEW_CHANGED: &str = "review://changed";
 
 /// How often the page is told to read the library again while a scan goes on.
 const CHANGED_INTERVAL: Duration = Duration::from_secs(1);
@@ -30,6 +31,8 @@ pub enum Job {
     ScanAll,
     /// Read one movie, saga or show again.
     ScanEntry(String),
+    /// The owner edited something in one: fetch what it needs now.
+    Complete(String),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -110,6 +113,11 @@ impl Worker {
         let result = match job {
             Job::ScanAll => self.scan_all(),
             Job::ScanEntry(key) => self.scan_entry(&key),
+            Job::Complete(key) => {
+                self.changed = true;
+                self.hurry(&key);
+                Ok(())
+            }
         };
         self.note(result);
     }
@@ -257,7 +265,7 @@ impl Worker {
         self.last_event = Instant::now();
         let result = library::rebuild_search_index(&mut self.conn);
         self.note(result);
-        let _ = self.app.emit(LIBRARY_CHANGED, ());
+        tell_page(&self.app);
     }
 
     /// `current` is 1 while an entry is being completed: it has left the queue.
@@ -274,4 +282,10 @@ impl Worker {
             let _ = self.app.emit(PROGRESS, status);
         }
     }
+}
+
+/// The review queue follows from the library, so both change together.
+pub fn tell_page(app: &AppHandle) {
+    let _ = app.emit(LIBRARY_CHANGED, ());
+    let _ = app.emit(REVIEW_CHANGED, ());
 }
