@@ -1,0 +1,29 @@
+// Where the owner was on each shelf, kept while Mova is open, so coming back
+// to a section or from a page lands on the same title.
+
+import type { MovieFilter, MovieSort } from "./movies.ts";
+
+class Place<Filter, Sort> {
+  filter: Filter;
+  sort: Sort;
+  #key: string | undefined = $state();
+  #index = 0;
+
+  constructor(filter: Filter, sort: Sort) {
+    this.filter = $state(filter);
+    this.sort = $state(sort);
+  }
+
+  /** The place of the selected title in `keys`, or the nearest one if it has gone. */
+  indexIn(keys: readonly string[]): number {
+    const at = this.#key === undefined ? 0 : keys.indexOf(this.#key);
+    return at === -1 ? Math.max(0, Math.min(this.#index, keys.length - 1)) : at;
+  }
+
+  select(key: string, index: number) {
+    this.#key = key;
+    this.#index = index;
+  }
+}
+
+export const moviesPlace = new Place<MovieFilter, MovieSort>("all", "recent");

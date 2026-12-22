@@ -1,13 +1,18 @@
 <script lang="ts">
-  import { tick, type Snippet } from "svelte";
+  import { onMount, tick, type Snippet } from "svelte";
   import { goto, onNavigate } from "$app/navigation";
   import { navigating, page } from "$app/state";
+  import { library } from "#lib/library/library.svelte.ts";
   import { motionOn } from "#lib/motion/motion.ts";
   import { pushWaves, SECTION_COLUMNS } from "#lib/motion/waves.ts";
+  import { focusContent, plainKey, routeKey } from "#lib/nav/layers.svelte.ts";
+  import { notice } from "#lib/nav/notice.svelte.ts";
   import { sectionIndex, stepSection } from "#lib/nav/sections.ts";
   import Stage from "#lib/components/Stage.svelte";
   import World from "#lib/components/World.svelte";
-  import WindowButtons from "#lib/components/WindowButtons.svelte";
+  import ContinueEdge from "#lib/components/ContinueEdge.svelte";
+  import HintPills from "#lib/components/HintPills.svelte";
+  import StatusPill from "#lib/components/StatusPill.svelte";
   import NavDock from "#lib/components/NavDock.svelte";
 
   let { children }: { children: Snippet } = $props();
@@ -18,17 +23,64 @@
   let top = $state(0);
 
   let screen: HTMLDivElement;
+  let dock: HTMLDivElement;
   let slide: "" | "out-left" | "out-right" | "in-left" | "in-right" = $state("");
   /** The way Ctrl+Tab went, which the dock order cannot tell when it wraps around. */
   let stepped: 1 | -1 | 0 = 0;
 
-  function onKeydown(event: KeyboardEvent) {
+  onMount(() => library.start());
+
+  /** ← and → move along the dock, ↑ goes back to the screen. */
+  function dockKey(event: KeyboardEvent): boolean {
+    const icons = [...dock.querySelectorAll("a")];
+    const at = icons.indexOf(event.target as HTMLAnchorElement);
+    if (event.key === "ArrowDown" && at === -1) {
+      (icons.find((icon) => icon.ariaCurrent === "page") ?? icons[0]).focus();
+    } else if (at === -1) {
+      return false;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      icons[at + (event.key === "ArrowLeft" ? -1 : 1)]?.focus();
+    } else if (event.key === "ArrowUp" || event.key === "Escape") {
+      focusContent();
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  /** The keys that work on every screen, when the screen itself has no use for them. */
+  function shellKey(event: KeyboardEvent): boolean {
     if (event.ctrlKey && event.key === "Tab") {
-      event.preventDefault();
       stepped = event.shiftKey ? -1 : 1;
       // A quick second press counts from where the first one is going.
       void goto(stepSection((navigating.to?.url ?? page.url).pathname, stepped).path);
+      return true;
     }
+    if (event.ctrlKey) {
+      if (event.key.toLowerCase() !== "k") return false;
+      void goto("/search");
+      return true;
+    }
+    switch (plainKey(event)) {
+      case "c":
+        void goto("/continue");
+        return true;
+      case "r":
+        void goto("/review");
+        return true;
+      case "Escape":
+        if (page.url.pathname === "/movies") return false;
+        void goto("/movies");
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    // In the dock its own arrows come first; elsewhere the screen's do.
+    const inDock = event.target instanceof Node && dock.contains(event.target);
+    if ((inDock && dockKey(event)) || routeKey(event, (e) => shellKey(e) || dockKey(e))) event.preventDefault();
   }
 
   // The old section leaves to one side and the new one enters from the other.
@@ -59,14 +111,28 @@
       <div class="drag" style:height="{DRAG_H}px" data-tauri-drag-region></div>
       {@render children()}
     </div>
-    <div class="mv-edge mv-edge--right mova-glass">
-      <WindowButtons />
-    </div>
-    <NavDock />
+    <ContinueEdge />
+    <StatusPill />
+    <HintPills />
+    <div bind:this={dock}><NavDock /></div>
+    {#if notice()}<p class="notice mova-glass mova-glass--strong" role="alert">{notice()}</p>{/if}
   </Stage>
 </div>
 
 <style>
+  .notice {
+    position: absolute;
+    left: 50%;
+    bottom: calc(144px - var(--bleed-y));
+    z-index: 10;
+    max-width: 900px;
+    margin: 0;
+    padding: 14px 26px;
+    border-radius: 26px;
+    translate: -50% 0;
+    font-weight: 700;
+    animation: rise-in 460ms var(--ease-spring);
+  }
   .screen {
     position: absolute;
     inset: 0;

@@ -80,3 +80,10 @@ export function neighbour(selected: number, count: number, direction: Direction)
       return selected % 2 === 1 ? selected - 1 : selected;
   }
 }
+
+/** The item `columns` further along in the same row, stopping at the ends of the shelf. */
+export function byColumns(selected: number, count: number, columns: number): number {
+  const last = count - 1;
+  const column = Math.min(columnOf(last), Math.max(0, columnOf(selected) + columns));
+  return Math.min(last, column * 2 + (selected % 2));
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameraTarget, columnOf, GAP, MARGIN, neighbour, ROWS, slotOf, STEP, VIEW, visibleRange, type Slot } from "./slots.ts";
+import { byColumns, cameraTarget, columnOf, GAP, MARGIN, neighbour, ROWS, slotOf, STEP, VIEW, visibleRange, type Slot } from "./slots.ts";
 
 const layout = (selected: number, count: number): Slot[] => Array.from({ length: count }, (_, i) => slotOf(i, selected, count));
 
@@ -101,4 +101,12 @@ test("arrows move one column or within the column, and stop at the ends", () => 
   assert.equal(neighbour(14, 15, "down"), 14);
   assert.equal(neighbour(1, 15, "left"), 0);
   assert.equal(neighbour(0, 15, "left"), 0);
+});
+
+test("the wheel and the page arrows keep the row and stop at the ends", () => {
+  assert.equal(byColumns(6, 15, 1), 8);
+  assert.equal(byColumns(7, 15, -1), 5);
+  assert.equal(byColumns(3, 15, -4), 1);
+  assert.equal(byColumns(9, 15, 4), 14);
+  assert.equal(byColumns(0, 1, 1), 0);
 });
