@@ -17,7 +17,7 @@ use serde::de::DeserializeOwned;
 use crate::error::{Error, Result};
 use crate::secrets::{self, TmdbKey};
 use matching::{Reading, Verdict, judge, worth_asking_names};
-use model::{Details, Found, SearchPage, SeasonDetails, TitleKind};
+use model::{Details, Found, Pictures, SearchPage, SeasonDetails, TitleKind};
 
 const API: &str = "https://api.themoviedb.org/3";
 const LANGUAGE: &str = "en-US";
@@ -113,6 +113,14 @@ impl Tmdb {
 
     pub fn details(&self, kind: TitleKind, id: i64) -> Result<Details> {
         self.get(&format!("/{}/{id}", kind.as_str()), &[])
+    }
+
+    /// Posters in English and pictures without text.
+    pub fn pictures(&self, kind: TitleKind, id: i64) -> Result<Pictures> {
+        self.get(
+            &format!("/{}/{id}/images", kind.as_str()),
+            &[("include_image_language", "en,null")],
+        )
     }
 
     pub fn season(&self, show: i64, number: i32) -> Result<SeasonDetails> {
@@ -251,6 +259,18 @@ mod tests {
 
     fn page(results: &str) -> String {
         format!(r#"{{ "results": [{results}] }}"#)
+    }
+
+    #[test]
+    fn asks_for_english_and_textless_pictures() {
+        let body = r#"{"id": 7, "posters": [{"file_path": "/a.jpg"}], "logos": []}"#;
+        let (tmdb, asked) = server(vec![("200 OK", body.into())]);
+        let found = tmdb.pictures(TitleKind::Tv, 7).unwrap();
+        assert_eq!(found.posters[0].file_path, "/a.jpg");
+        assert!(found.backdrops.is_empty());
+        let asked = asked.join().unwrap();
+        assert!(asked[0].contains("/tv/7/images?"));
+        assert!(asked[0].contains("include_image_language=en%2Cnull"));
     }
 
     #[test]

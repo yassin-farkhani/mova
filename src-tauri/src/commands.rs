@@ -1,7 +1,7 @@
 //! What the page can ask for. Thin: each command hands over to the module that
 //! does the work, on a thread where waiting for the disk or TMDB is fine.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use rusqlite::Connection;
@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::db::{self, overrides, overrides::Edit, overrides::Field};
 use crate::error::{Error, Result};
-use crate::images::{ImageKind, Wanted};
+use crate::images::{ImageKind, Wanted, is_image_path};
 use crate::library::{self, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
 use crate::review::{self, Candidate, EpisodeNumber, ReviewItem};
 use crate::scanner::enrich;
@@ -284,15 +284,50 @@ pub async fn search_tmdb(
     .await
 }
 
-/// Downloads the posters of candidates; returns the file of each path.
+#[derive(Serialize)]
+pub struct TitleImages {
+    posters: Vec<String>,
+    backdrops: Vec<String>,
+}
+
+/// The posters and backdrops the owner can choose from, as TMDB paths: the one
+/// TMDB uses first. A saga offers those of its movies.
 #[tauri::command]
-pub async fn candidate_posters(
+pub async fn title_images(app: AppHandle, key: String) -> Result<TitleImages> {
+    const POSTERS: usize = 16;
+    const BACKDROPS: usize = 9;
+    run(app, move |mova| {
+        let library = snapshot(mova)?;
+        let item = library.item(&key).ok_or(Error::NotFound(key))?;
+        let (mut posters, mut backdrops) = library.own_images(item);
+        if let Some(id) = library.tmdb_id(item) {
+            let found = mova.tmdb.pictures(enrich::title_kind(item), id)?;
+            posters.extend(found.posters.into_iter().map(|p| p.file_path));
+            backdrops.extend(found.backdrops.into_iter().map(|p| p.file_path));
+        }
+        let first = |paths: Vec<String>, count| {
+            let mut seen = HashSet::new();
+            let new = |path: &String| is_image_path(path) && seen.insert(path.clone());
+            paths.into_iter().filter(new).take(count).collect()
+        };
+        Ok(TitleImages {
+            posters: first(posters, POSTERS),
+            backdrops: first(backdrops, BACKDROPS),
+        })
+    })
+    .await
+}
+
+/// Downloads pictures to choose from; returns the file of each path.
+#[tauri::command]
+pub async fn cache_images(
     app: AppHandle,
+    kind: ImageKind,
     paths: Vec<String>,
 ) -> Result<HashMap<String, String>> {
     run(app, move |mova| {
         let wanted = paths.iter().map(|path| Wanted {
-            kind: ImageKind::Poster,
+            kind,
             tmdb_path: path.clone(),
         });
         // Its own connection, so other commands do not wait for the downloads.
@@ -300,7 +335,7 @@ pub async fn candidate_posters(
         mova.images
             .cache(&conn, &mova.image_dir, wanted.collect())?;
         let library = Snapshot::load(&conn, &mova.image_dir)?;
-        let file = |path: String| Some((library.image(ImageKind::Poster, Some(&path))?, path));
+        let file = |path: String| Some((library.image(kind, Some(&path))?, path));
         let files = paths.into_iter().filter_map(file);
         Ok(files.map(|(file, path)| (path, file)).collect())
     })

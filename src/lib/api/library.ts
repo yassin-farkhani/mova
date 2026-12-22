@@ -31,6 +31,8 @@ export interface Info {
   tmdbId: number | null;
   /** Nothing until TMDB has been asked. */
   matchState: MatchState | null;
+  /** The owner chose the poster or the backdrop. */
+  artEdited: boolean;
   /** Unix seconds. */
   addedAt: number;
 }
@@ -69,6 +71,9 @@ export interface Episode {
   number: number | null;
   /** The last episode when one file holds several. */
   numberEnd: number | null;
+  /** What the file name says, which an edited number covers. */
+  fileNumber: number | null;
+  numberEdited: boolean;
   title: Sourced<string>;
   overview: Sourced<string | null>;
   airDate: string | null;
@@ -91,6 +96,21 @@ export interface Season {
   episodes: Episode[];
 }
 
+/** A folder inside a show, or a video next to the season folders, and the season it is. */
+export interface Placed {
+  key: string;
+  name: string;
+  /** How many videos a folder has; nothing for a video. */
+  videos: number | null;
+  /** 0 is "Specials"; nothing while it is unknown. */
+  season: number | null;
+  /** "Not part of the show". */
+  excluded: boolean;
+  /** Both as the folder rules say, without the owner's edits. */
+  originalSeason: number | null;
+  originalExcluded: boolean;
+}
+
 export interface Show extends Info {
   endYear: number | null;
   /** Its episodes lie directly in the show's folder. */
@@ -98,6 +118,12 @@ export interface Show extends Info {
   seasons: Season[];
   /** Videos that belong to no season yet. */
   loose: Episode[];
+  /** What the owner can place in a season; empty for a show without season folders. */
+  placed: Placed[];
+  /** Videos inside its seasons that the owner took out. */
+  excluded: Episode[];
+  /** The seasons TMDB lists, specials included. */
+  tmdbSeasons: { number: number; episodes: number }[];
 }
 
 /** What a shelf holds and the edit panel opens for. */

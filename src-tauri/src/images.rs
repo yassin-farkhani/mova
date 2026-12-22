@@ -14,6 +14,7 @@ use image::imageops::FilterType;
 use image::{ImageFormat, ImageReader, Limits};
 use reqwest::blocking::Client;
 use rusqlite::{Connection, OptionalExtension, params};
+use serde::Deserialize;
 
 use crate::db::now;
 use crate::error::{Error, Result};
@@ -28,7 +29,8 @@ const DOWNLOADS: usize = 4;
 /// TMDB's terms allow keeping its images for six months.
 const KEEP: i64 = 150 * 24 * 60 * 60;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum ImageKind {
     Poster,
     Backdrop,

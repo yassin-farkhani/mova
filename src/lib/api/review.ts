@@ -19,7 +19,7 @@ export interface Candidate {
   originalTitle: string | null;
   year: number | null;
   overview: string | null;
-  /** As TMDB gives it; `candidatePosters` turns it into a file. */
+  /** As TMDB gives it; `cacheImages` turns it into a file. */
   posterPath: string | null;
 }
 
@@ -67,8 +67,10 @@ export const searchMatchAgain = (key: string) => invoke<void>("search_match_agai
 /** Searches with the owner's own words; the key tells movies from shows. */
 export const searchTmdb = (key: string, query: string, year?: number) =>
   invoke<Candidate[]>("search_tmdb", { key, query, year });
-/** Downloads posters; returns the file of each path that has one. */
-export const candidatePosters = (paths: string[]) => invoke<Record<string, string>>("candidate_posters", { paths });
+/** The posters and backdrops to choose from, as TMDB paths, the one TMDB uses first. */
+export const titleImages = (key: string) => invoke<{ posters: string[]; backdrops: string[] }>("title_images", { key });
+/** Downloads pictures to choose from; returns the file of each path that has one. */
+export const cacheImages = (kind: "poster" | "backdrop", paths: string[]) => invoke<Record<string, string>>("cache_images", { kind, paths });
 
 /** The season of a folder (0 is "Specials"), or the season a loose video belongs to. */
 export const assignSeason = (key: string, number: number) => invoke<void>("assign_season", { key, number });

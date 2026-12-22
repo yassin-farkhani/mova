@@ -142,6 +142,8 @@ pub struct Info {
     pub tmdb_id: Option<i64>,
     /// Nothing until TMDB has been asked.
     pub match_state: Option<MatchState>,
+    /// The owner chose the poster or the backdrop.
+    pub art_edited: bool,
     pub added_at: i64,
 }
 
@@ -198,6 +200,9 @@ pub struct Episode {
     pub number: Option<i32>,
     /// The last episode when one file holds several.
     pub number_end: Option<i32>,
+    /// What the file name says, which an edited number covers.
+    pub file_number: Option<i32>,
+    pub number_edited: bool,
     pub title: Sourced<String>,
     pub overview: Sourced<Option<String>>,
     pub air_date: Option<String>,
@@ -221,6 +226,29 @@ pub struct Season {
     pub episodes: Vec<Episode>,
 }
 
+/// A folder inside a show, or a video next to the season folders, and the season it is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Placed {
+    pub key: String,
+    pub name: String,
+    /// How many videos a folder has; nothing for a video.
+    pub videos: Option<usize>,
+    /// 0 is "Specials"; nothing while it is unknown.
+    pub season: Option<i32>,
+    /// "Not part of the show".
+    pub excluded: bool,
+    /// Both as the folder rules say, without the owner's edits.
+    pub original_season: Option<i32>,
+    pub original_excluded: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ListedSeason {
+    pub number: i32,
+    pub episodes: i64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Show {
@@ -232,6 +260,12 @@ pub struct Show {
     pub seasons: Vec<Season>,
     /// Videos next to the season folders that belong to no season yet.
     pub loose: Vec<Episode>,
+    /// What the owner can place in a season; empty for a show without season folders.
+    pub placed: Vec<Placed>,
+    /// Videos inside its seasons that the owner took out.
+    pub excluded: Vec<Episode>,
+    /// The seasons TMDB lists, specials included.
+    pub tmdb_seasons: Vec<ListedSeason>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -502,7 +536,7 @@ impl Snapshot {
         self.index.get(key).map(|&i| &self.items[i])
     }
 
-    pub fn children(&self, key: &str) -> impl Iterator<Item = &Item> {
+    pub fn children(&self, key: &str) -> impl Iterator<Item = &Item> + Clone {
         let list = self.children.get(key).map_or(&[][..], Vec::as_slice);
         list.iter().map(|&i| &self.items[i])
     }
@@ -731,6 +765,9 @@ impl Snapshot {
             ),
             tmdb_id: self.tmdb_id(item),
             match_state: self.match_of(item).map(|m| m.state),
+            art_edited: [Field::Poster, Field::Backdrop]
+                .iter()
+                .any(|field| self.overrides.text(&item.key, *field).is_some()),
             added_at: item.added_at,
         }
     }
@@ -788,6 +825,8 @@ impl Snapshot {
             number,
             // An edited number says nothing about where the file ends.
             number_end: item.number_end.filter(|_| number == item.number),
+            file_number: item.number,
+            number_edited: self.overrides.number(&item.key, Field::Number).is_some(),
             title: merge(
                 edited(Field::Name),
                 tmdb.and_then(|t| t.title.clone()),
@@ -854,7 +893,74 @@ impl Snapshot {
                 .iter()
                 .map(|e| self.episode(e, show_id, None))
                 .collect(),
+            placed: self.placed(&item.key),
+            excluded: self.excluded_episodes(&item.key, show_id),
+            tmdb_seasons: show_id
+                .and_then(|id| self.seasons.get(&id))
+                .into_iter()
+                .flatten()
+                .map(|(&number, season)| ListedSeason {
+                    number,
+                    episodes: season.episode_count,
+                })
+                .collect(),
         }
+    }
+
+    fn placed(&self, show: &str) -> Vec<Placed> {
+        if !self.children(show).any(|c| c.kind == Kind::Season) {
+            return vec![];
+        }
+        let place = |child: &Item| {
+            let folder = child.kind == Kind::Season;
+            let field = if folder { Field::Number } else { Field::Season };
+            let edited = self.overrides.number(&child.key, field);
+            let original_season = child.number.filter(|_| folder && !child.skipped);
+            Placed {
+                key: child.key.clone(),
+                name: child.folder_name.clone(),
+                videos: folder.then(|| self.children(&child.key).count()),
+                season: edited.or(original_season),
+                excluded: self.overrides.excluded(&child.key)
+                    || (child.skipped && edited.is_none()),
+                original_season,
+                original_excluded: child.skipped,
+            }
+        };
+        self.children(show).map(place).collect()
+    }
+
+    fn excluded_episodes(&self, show: &str, show_id: Option<i64>) -> Vec<Episode> {
+        let folders = self.children(show).filter(|c| c.kind == Kind::Season);
+        let has_folders = folders.clone().next().is_some();
+        let direct = self
+            .children(show)
+            .filter(|c| c.kind == Kind::Episode && !has_folders);
+        folders
+            .flat_map(|folder| {
+                let season = self.number(folder);
+                self.children(&folder.key).map(move |e| (e, season))
+            })
+            .chain(direct.map(|e| (e, None)))
+            .filter(|(e, _)| self.overrides.excluded(&e.key))
+            .map(|(e, season)| self.episode(e, show_id, season))
+            .collect()
+    }
+
+    /// The posters and backdrops of a title and, for a saga, of its movies.
+    pub fn own_images(&self, item: &Item) -> (Vec<String>, Vec<String>) {
+        let movies = self.children(&item.key).filter(|c| c.kind == Kind::Movie);
+        let titles: Vec<&Title> = std::iter::once(item)
+            .chain(movies)
+            .filter_map(|i| self.title_row(i))
+            .collect();
+        let paths = |path: fn(&Title) -> Option<&String>| {
+            titles.iter().copied().filter_map(path).cloned().collect()
+        };
+        (
+            paths(|t| t.poster_path.as_ref()),
+            paths(|t| t.backdrop_path.as_ref()),
+        )
     }
 
     pub fn library(&self) -> Library {
@@ -1259,6 +1365,43 @@ mod tests {
         set(&conn, &key("S2"), Field::Excluded, "1").unwrap();
         let show = snapshot(&conn).show_entry("Shows/Night Harbor").unwrap();
         assert_eq!(show.seasons[1].keys, [key("Odd")]);
+    }
+
+    #[test]
+    fn a_show_says_where_each_folder_goes_and_what_the_rules_said() {
+        let conn = show();
+        let key = |name: &str| format!("Shows/Night Harbor/{name}");
+        set(&conn, &key("S2"), Field::Number, "3").unwrap();
+        set(&conn, &key("Extras"), Field::Number, "0").unwrap();
+        set(&conn, &key("Odd"), Field::Excluded, "1").unwrap();
+        set(&conn, &key("S1/2.mkv"), Field::Excluded, "1").unwrap();
+        set(&conn, &key("S1/1.mkv"), Field::Number, "5").unwrap();
+        let show = snapshot(&conn).show_entry("Shows/Night Harbor").unwrap();
+        let placed: Vec<_> = show
+            .placed
+            .iter()
+            .map(|p| {
+                let now = (p.season, p.excluded);
+                let original = (p.original_season, p.original_excluded);
+                (p.name.as_str(), p.videos, now, original)
+            })
+            .collect();
+        assert_eq!(
+            placed,
+            [
+                ("S2", Some(2), (Some(3), false), (Some(2), false)),
+                ("S1", Some(2), (Some(1), false), (Some(1), false)),
+                ("Extras", Some(2), (Some(0), false), (None, true)),
+                ("Odd", Some(2), (None, true), (None, false)),
+                ("Pilot.mkv", None, (None, false), (None, false)),
+            ]
+        );
+        assert_eq!(show.excluded.len(), 1);
+        assert_eq!(show.excluded[0].key, key("S1/2.mkv"));
+        let moved = &show.seasons[0].episodes[0];
+        assert_eq!((moved.number, moved.file_number), (Some(5), Some(1)));
+        assert!(moved.number_edited);
+        assert_eq!(show.tmdb_seasons.len(), 2);
     }
 
     #[test]

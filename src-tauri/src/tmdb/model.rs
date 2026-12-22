@@ -94,6 +94,20 @@ struct Translations {
     translations: Vec<Translation>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct Picture {
+    pub file_path: String,
+}
+
+/// The pictures of a movie or show, the best rated first.
+#[derive(Debug, Default, Deserialize)]
+pub struct Pictures {
+    #[serde(default)]
+    pub posters: Vec<Picture>,
+    #[serde(default)]
+    pub backdrops: Vec<Picture>,
+}
+
 /// The details of a movie or show.
 #[derive(Debug, Deserialize)]
 pub struct Details {

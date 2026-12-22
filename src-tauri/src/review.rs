@@ -48,7 +48,7 @@ pub struct Candidate {
     pub original_title: Option<String>,
     pub year: Option<i32>,
     pub overview: Option<String>,
-    /// As TMDB gives it; `candidate_posters` turns it into a file.
+    /// As TMDB gives it; `cache_images` turns it into a file.
     pub poster_path: Option<String>,
 }
 
