@@ -28,7 +28,7 @@ The screenshots show the real app with a demo library: placeholder files named a
 
 ## Install
 
-Mova runs on Windows 11 (64-bit). Download `Mova_1.0.0_x64-setup.exe` from the [releases](https://github.com/yassin-farkhani/mova/releases) and run it. It installs for your user only and needs no administrator rights.
+Mova runs on Windows 11 (64-bit). Download the installer (`…x64-setup.exe`) from the [latest release](https://github.com/yassin-farkhani/mova/releases/latest) and run it. It installs for your user only and needs no administrator rights.
 
 The installer is not signed, so Windows may say that the publisher is unknown. Choose **More info**, then **Run anyway**.
 
