@@ -13,6 +13,8 @@ pub enum Error {
     Invalid(String),
     #[error("Not found in the library: {0}")]
     NotFound(String),
+    #[error("Mova cannot find its folder: {}", .0.display())]
+    NoMovaFolder(std::path::PathBuf),
     #[error("Windows did not say where Mova can keep its data")]
     NoAppFolder,
     #[error("Windows Credential Manager failed: {0}")]
@@ -21,15 +23,15 @@ pub enum Error {
     Player(String),
     #[error("There is no TMDB key yet")]
     NoTmdbKey,
-    #[error("TMDB does not accept this key")]
+    #[error("TMDB does not accept this key. You can replace it in Settings")]
     TmdbKeyRejected,
     #[error("TMDB does not have this title any more")]
     TmdbMissing,
     /// Never built from a raw `reqwest::Error`: its text carries the URL, and a
     /// version 3 key travels in it.
-    #[error("TMDB could not be reached: {0}")]
+    #[error("Mova cannot reach TMDB: {0}")]
     TmdbUnreachable(String),
-    #[error("The image server could not be reached: {0}")]
+    #[error("Mova cannot download the pictures: {0}")]
     ImageUnreachable(String),
     #[error("An image could not be used: {0}")]
     Image(String),

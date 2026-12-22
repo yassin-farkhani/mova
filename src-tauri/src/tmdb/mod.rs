@@ -218,7 +218,7 @@ fn unreachable(error: reqwest::Error) -> Error {
     let reason = if error.is_timeout() {
         "it took too long to answer".to_owned()
     } else if error.is_connect() {
-        "there is no connection".to_owned()
+        "check the internet connection".to_owned()
     } else {
         error.without_url().to_string()
     };

@@ -231,12 +231,17 @@ pub async fn start_playback(app: AppHandle, path: String, owner: String) -> Resu
     let page = app.clone();
     run(app, move |mova| {
         let conn = mova.db();
-        let known = library::has_file(&conn, &path)?;
-        let folder = settings::mova_folder(&conn)?.filter(|_| known);
-        let file = folder.map(|folder| folder.join(&path));
-        let Some(file) = file.filter(|file| file.is_file()) else {
-            return Err(Error::Invalid(format!("“{path}” is not there now")));
-        };
+        if !library::has_file(&conn, &path)? {
+            return Err(Error::NotFound(path));
+        }
+        let folder = settings::mova_folder(&conn)?.unwrap_or_default();
+        if !folder.is_dir() {
+            return Err(Error::NoMovaFolder(folder));
+        }
+        let file = folder.join(&path);
+        if !file.is_file() {
+            return Err(Error::Invalid(format!("The file is not there now: {path}")));
+        }
         mova.playback.begin(&conn, &path)?;
         let _ = page.emit(LIBRARY_CHANGED, ());
         Ok(Started {

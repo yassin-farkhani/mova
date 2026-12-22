@@ -63,7 +63,8 @@
     {#if scan.running}
       <small>Scanning{scan.total > 0 ? ` · ${scan.done} of ${scan.total}` : ""}</small>
     {:else if scan.problem}
-      <small class="problem">Not everything was scanned</small>
+      <!-- Settings, Rescan says why. -->
+      <small><a class="problem" href="/settings" tabindex="-1">Not everything was scanned</a></small>
     {:else}
       <small><span class="done"><Icon name="check" size={16} /></span>All scanned</small>
     {/if}
@@ -137,7 +138,8 @@
     font-size: 15px;
     line-height: 20px;
     font-weight: 700;
-    color: var(--text-muted);
+    /* Art can lie behind the glass. */
+    color: var(--on-video-muted);
   }
   .mv-status__sep {
     height: 44px;
@@ -148,6 +150,9 @@
   }
   .part .problem {
     color: var(--orange);
+  }
+  .problem:hover {
+    text-decoration: underline;
   }
   button.part {
     cursor: pointer;

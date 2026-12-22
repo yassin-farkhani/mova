@@ -134,7 +134,11 @@
   {#if filter !== all}
     {const nothing = $derived(emptyFilter(place.filter))}
     <EmptyShelf icon={nothing.icon} title={nothing.title}>{nothing.text}</EmptyShelf>
-  {:else if !library.scan.running}
+  {:else if library.scan.running}
+    <EmptyShelf icon="rescan-library" title="Reading your folders">Your {noun} show up here as Mova finds them.</EmptyShelf>
+  {:else if library.scan.problem}
+    <EmptyShelf icon="add-folder" title="Your library could not be read" action="Open Settings" onaction={() => void goto("/settings")}>{library.scan.problem}</EmptyShelf>
+  {:else}
     <EmptyShelf icon={empty.icon} title={empty.title} action="Open the Mova folder" onaction={() => void openMovaFolder().catch(notify)}>{empty.text}</EmptyShelf>
   {/if}
 {/if}

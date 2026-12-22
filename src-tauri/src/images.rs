@@ -209,7 +209,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 fn failed(error: reqwest::Error) -> Error {
     if error.is_connect() || error.is_timeout() {
-        Error::ImageUnreachable("there is no connection".into())
+        Error::ImageUnreachable("check the internet connection".into())
     } else {
         Error::Image(error.without_url().to_string())
     }

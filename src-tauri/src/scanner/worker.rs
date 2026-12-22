@@ -149,10 +149,7 @@ impl Worker {
             return Ok(None);
         };
         if !root.is_dir() {
-            return Err(Error::Invalid(format!(
-                "The Mova folder is not there: {}",
-                root.display()
-            )));
+            return Err(Error::NoMovaFolder(root));
         }
         Ok(Some(root))
     }
