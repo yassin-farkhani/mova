@@ -259,6 +259,8 @@ pub struct Item {
     pub year: Option<i32>,
     pub number: Option<i32>,
     pub number_end: Option<i32>,
+    /// The season an episode's file name mentions.
+    pub file_season: Option<i32>,
     pub skipped: bool,
     pub added_at: i64,
 }
@@ -320,6 +322,8 @@ pub struct SeasonGroup<'a> {
 pub struct ShowTree<'a> {
     pub seasons: Vec<SeasonGroup<'a>>,
     pub loose: Vec<&'a Item>,
+    /// No season folder is left, so the videos of the show's folder are one season.
+    pub miniseries: bool,
 }
 
 fn rows<T>(
@@ -342,7 +346,8 @@ impl Snapshot {
 
         let items = rows(
             conn,
-            "SELECT key, kind, parent, folder_name, name, year, number, number_end, skipped, added_at
+            "SELECT key, kind, parent, folder_name, name, year, number, number_end,
+                    file_season, skipped, added_at
              FROM items ORDER BY position, key",
             |r| {
                 Ok(Item {
@@ -354,8 +359,9 @@ impl Snapshot {
                     year: r.get(5)?,
                     number: r.get(6)?,
                     number_end: r.get(7)?,
-                    skipped: r.get(8)?,
-                    added_at: r.get(9)?,
+                    file_season: r.get(8)?,
+                    skipped: r.get(9)?,
+                    added_at: r.get(10)?,
                 })
             },
         )?;
@@ -492,13 +498,17 @@ impl Snapshot {
         &self.items
     }
 
-    pub fn match_of(&self, key: &str) -> Option<&Match> {
-        self.matches.get(key)
+    /// The match of a movie or show. A saga has none, but a folder that grew from
+    /// one video to several can still have the row it had as a movie.
+    pub fn match_of(&self, item: &Item) -> Option<&Match> {
+        matches!(item.kind, Kind::Movie | Kind::Show)
+            .then(|| self.matches.get(&item.key))
+            .flatten()
     }
 
     /// The TMDB id in use: only for matches applied or confirmed.
-    pub fn tmdb_id(&self, key: &str) -> Option<i64> {
-        self.matches.get(key)?.tmdb_id
+    pub fn tmdb_id(&self, item: &Item) -> Option<i64> {
+        self.match_of(item)?.tmdb_id
     }
 
     /// The season numbers TMDB lists for a show, without the specials.
@@ -524,7 +534,7 @@ impl Snapshot {
     pub fn show_tree(&self, show: &str) -> ShowTree<'_> {
         let mut numbered: BTreeMap<i32, SeasonGroup<'_>> = BTreeMap::new();
         let mut unnumbered = Vec::new();
-        let mut loose = Vec::new();
+        let mut direct = Vec::new();
         for child in self.children(show) {
             if self.overrides.excluded(&child.key) {
                 continue;
@@ -557,10 +567,27 @@ impl Snapshot {
                             episodes: vec![child],
                         },
                     ),
-                    None => loose.push(child),
+                    None => direct.push(child),
                 }
             }
         }
+        let has_folders =
+            !unnumbered.is_empty() || numbered.values().any(|season| !season.folders.is_empty());
+        let mut loose = direct;
+        if !has_folders && !loose.is_empty() {
+            let number = common_season(&loose).unwrap_or(1);
+            let (episodes, others) = loose
+                .into_iter()
+                .partition(|e| e.file_season.is_none_or(|season| season == number));
+            loose = others;
+            let group = SeasonGroup {
+                number: Some(number),
+                folders: vec![],
+                episodes,
+            };
+            merge_group(&mut numbered, number, group);
+        }
+        let miniseries = !has_folders && numbered.len() == 1 && loose.is_empty();
         // Specials go last.
         let specials = numbered.remove(&0);
         let mut seasons: Vec<_> = numbered.into_values().chain(specials).collect();
@@ -571,11 +598,15 @@ impl Snapshot {
                 .episodes
                 .sort_by_key(|e| self.number(e).unwrap_or(i32::MAX));
         }
-        ShowTree { seasons, loose }
+        ShowTree {
+            seasons,
+            loose,
+            miniseries,
+        }
     }
 
     fn title_row(&self, item: &Item) -> Option<&Title> {
-        let id = self.tmdb_id(&item.key)?;
+        let id = self.tmdb_id(item)?;
         self.titles.get(&(item.kind == Kind::Show, id))
     }
 
@@ -617,8 +648,8 @@ impl Snapshot {
                 "backdrop",
                 tmdb.and_then(|t| t.backdrop_path.as_ref()),
             ),
-            tmdb_id: self.tmdb_id(&item.key),
-            match_state: self.match_of(&item.key).map(|m| m.state),
+            tmdb_id: self.tmdb_id(item),
+            match_state: self.match_of(item).map(|m| m.state),
             added_at: item.added_at,
         }
     }
@@ -715,14 +746,12 @@ impl Snapshot {
     }
 
     fn show(&self, item: &Item) -> Show {
-        let show_id = self.tmdb_id(&item.key);
+        let show_id = self.tmdb_id(item);
         let tree = self.show_tree(&item.key);
         Show {
             info: self.info(item),
             end_year: self.title_row(item).and_then(|t| t.end_year),
-            miniseries: self
-                .children(&item.key)
-                .any(|c| c.kind == Kind::Season && is_miniseries_key(&c.key)),
+            miniseries: tree.miniseries,
             seasons: tree
                 .seasons
                 .iter()
@@ -802,14 +831,11 @@ fn merge_group<'a>(
     }
 }
 
-/// The single season of a miniseries has no folder of its own. `*` cannot be part
-/// of a Windows file name, so its key never meets a real one.
-pub fn miniseries_key(show: &str) -> String {
-    format!("{show}/*")
-}
-
-pub fn is_miniseries_key(key: &str) -> bool {
-    key.ends_with("/*")
+/// The season the file names mention, if they all mention the same one.
+fn common_season(episodes: &[&Item]) -> Option<i32> {
+    let mut named = episodes.iter().filter_map(|e| e.file_season);
+    let first = named.next()?;
+    named.all(|season| season == first).then_some(first)
 }
 
 /// "The Matrix" sorts under M.
@@ -1103,6 +1129,61 @@ mod tests {
         set(&conn, &key("S2"), Field::Excluded, "1").unwrap();
         let show = snapshot(&conn).show_entry("Shows/Night Harbor").unwrap();
         assert_eq!(show.seasons[1].keys, [key("Odd")]);
+    }
+
+    #[test]
+    fn videos_in_a_show_folder_are_one_season_unless_there_are_season_folders() {
+        let conn = open_in_memory();
+        item(&conn, "Shows/Moth", "show", None, "Moth");
+        for number in [2, 1] {
+            let key = format!("Shows/Moth/{number}.mkv");
+            item(&conn, &key, "episode", Some("Shows/Moth"), "Episode");
+            update(&conn, &key, "number", number);
+        }
+        let show = |conn: &Connection| snapshot(conn).show_entry("Shows/Moth").unwrap();
+        let mini = show(&conn);
+        assert!(mini.miniseries && mini.loose.is_empty());
+        assert_eq!(mini.seasons.len(), 1);
+        assert_eq!(mini.seasons[0].number, Some(1));
+        assert_eq!(mini.seasons[0].episodes[0].number, Some(1));
+
+        // The season the names agree on, and no guess when they disagree.
+        update(&conn, "Shows/Moth/1.mkv", "file_season", 3);
+        assert_eq!(show(&conn).seasons[0].number, Some(3));
+        update(&conn, "Shows/Moth/2.mkv", "file_season", 1);
+        let mixed = show(&conn);
+        assert_eq!(mixed.seasons[0].episodes[0].key, "Shows/Moth/2.mkv");
+        assert_eq!(mixed.loose[0].key, "Shows/Moth/1.mkv");
+
+        // Next to a season folder they belong to no season, until it is left out.
+        item(
+            &conn,
+            "Shows/Moth/Making of",
+            "season",
+            Some("Shows/Moth"),
+            "Making of",
+        );
+        assert_eq!(show(&conn).loose.len(), 2);
+        set(&conn, "Shows/Moth/Making of", Field::Excluded, "1").unwrap();
+        assert_eq!(show(&conn).loose.len(), 1);
+    }
+
+    #[test]
+    fn a_saga_ignores_the_match_its_folder_had_as_a_movie() {
+        let conn = open_in_memory();
+        item(&conn, "Movies/Cube", "saga", None, "Cube");
+        conn.execute_batch(
+            "INSERT INTO matches VALUES ('Movies/Cube', 5, 1.0, 'auto', 0);
+             INSERT INTO tmdb_titles (kind, id, title, fetched_at) VALUES ('movie', 5, 'Cube (1997)', 0);",
+        )
+        .unwrap();
+        match snapshot(&conn).movie_entry("Movies/Cube").unwrap() {
+            MovieEntry::Saga(saga) => {
+                assert_eq!(saga.info.title.value, "Cube");
+                assert_eq!(saga.info.match_state, None);
+            }
+            MovieEntry::Movie(_) => panic!("not a movie"),
+        }
     }
 
     #[test]

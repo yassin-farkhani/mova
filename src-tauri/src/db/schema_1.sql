@@ -16,6 +16,7 @@ CREATE TABLE items (
   year        INTEGER,
   number      INTEGER,                 -- season or episode number
   number_end  INTEGER,                 -- last episode of a file that holds several
+  file_season INTEGER,                 -- the season an episode's file name mentions
   skipped     INTEGER NOT NULL DEFAULT 0, -- an extras folder: only used if the owner assigns it
   position    INTEGER NOT NULL DEFAULT 0, -- order by name among its siblings
   added_at    INTEGER NOT NULL
