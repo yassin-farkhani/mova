@@ -37,7 +37,7 @@
     top: 50%;
     z-index: 8;
     padding: 36px 40px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 30%), rgba(26, 23, 33, 0.95);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 30%), rgb(26, 23, 33);
     translate: -50% -56%;
     animation: panel-in var(--duration-panel) var(--ease-spring);
   }

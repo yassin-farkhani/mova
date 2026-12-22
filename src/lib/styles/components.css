@@ -183,7 +183,7 @@
   white-space: nowrap;
 }
 .mova-chip .mova-icon { width: 16px; height: 16px; }
-.mova-chip--accent { background: linear-gradient(180deg, var(--accent-hi), var(--accent-deep)); color: var(--on-accent); box-shadow: var(--shadow-1), var(--bevel); }
+.mova-chip--accent { background: linear-gradient(180deg, var(--accent), var(--accent-deep)); color: var(--on-accent); box-shadow: var(--shadow-1), var(--bevel); }
 .mova-chip--lime { background: linear-gradient(180deg, var(--lime), var(--lime-deep)); color: var(--on-lime); box-shadow: var(--shadow-1), var(--bevel); }
 .mova-chip--sun { background: linear-gradient(180deg, var(--lime), var(--lime-deep)); color: var(--on-lime); box-shadow: var(--shadow-1), var(--bevel); }
 .mova-chip--orange { background: linear-gradient(180deg, var(--orange), var(--orange-deep)); color: var(--on-orange); box-shadow: var(--shadow-1), var(--bevel); }

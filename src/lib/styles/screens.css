@@ -78,9 +78,8 @@
 /* menu */
 .mv-scrim { position: absolute; inset: 0; z-index: 7; background: rgba(34, 28, 48, 0.62); }
 .mv-panel { position: absolute; left: 488px; top: 120px; width: 1170px; height: 830px; z-index: 8; border-radius: 42px; overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 30%), rgba(26, 23, 33, 0.9);
-  border: 1px solid rgba(220, 205, 255, 0.22); box-shadow: 0 30px 80px rgba(6, 3, 12, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); }
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 30%), rgb(26, 23, 33);
+  border: 1px solid rgba(220, 205, 255, 0.22); box-shadow: 0 30px 80px rgba(6, 3, 12, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 .mv-panel__head { position: relative; height: 206px; display: flex; align-items: center; gap: 30px; padding: 0 56px; overflow: hidden;
   background: radial-gradient(rgba(220, 205, 255, 0.10) 1.2px, transparent 1.6px) 0 0 / 18px 18px, linear-gradient(180deg, #121017, #17141e); border-bottom: 1px solid rgba(220, 205, 255, 0.10); }
 .mv-panel__head .big { width: 124px; height: 124px; filter: drop-shadow(0 10px 16px rgba(110, 70, 230, 0.45)); }
@@ -100,6 +99,7 @@
 .mv-opt .mova-gicon { width: 78px; height: 78px; margin: -10px 0 -6px; }
 .mv-opt__label { font-family: var(--font-ui); font-size: 30px; line-height: 34px; font-weight: 700; }
 .mv-opt__value { position: absolute; top: 16px; right: 18px; font-family: var(--font-ui); font-size: 14px; line-height: 18px; font-weight: 800; color: var(--text-muted); padding: 4px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.mv-opt.is-selected .mv-opt__value, .mv-field.is-selected .mv-field__label { color: var(--text); }
 .mv-opt .mova-badge-dot { position: absolute; top: 18px; right: 20px; min-width: 30px; height: 30px; border-radius: 15px; font-size: 15px; }
 .mv-opt.is-selected { background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 45%), #3b3548; border-color: rgba(214, 195, 255, 0.85);
   box-shadow: 0 0 0 3px rgba(185, 155, 255, 0.55), 0 0 26px rgba(150, 110, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
@@ -127,7 +127,7 @@
 
 .mv-seasons { position: absolute; left: 96px; top: 500px; z-index: 4; display: inline-flex; align-items: center; gap: 6px; height: 64px; padding: 0 8px; border-radius: 32px; }
 .mv-season { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px; border-radius: 24px; border: 0; background: none; font-family: var(--font-ui); font-size: 20px; line-height: 24px; font-weight: 700; color: var(--text-muted); white-space: nowrap; cursor: pointer; }
-.mv-season small { font-size: 14px; font-weight: 800; color: var(--text-faint); }
+.mv-season small { font-size: 14px; font-weight: 800; color: var(--text-muted); }
 .mv-season.is-on { color: #fff; background: linear-gradient(180deg, var(--accent-top), var(--accent-deep)); box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 16px rgba(138, 92, 246, 0.45); }
 .mv-season.is-on small { color: rgba(255, 255, 255, 0.85); }
 .mv-season .done { color: var(--lime); }
@@ -139,7 +139,7 @@
 .mv-ep__frame { position: relative; width: 320px; height: 180px; border-radius: 20px; overflow: hidden; background: var(--solid-3); box-shadow: var(--shadow-2); }
 .mv-ep__frame .mv-ep__still { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mv-ep__frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 40%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
-.mv-ep__num { position: absolute; left: 12px; top: 10px; z-index: 2; font-family: var(--font-display); font-size: 30px; line-height: 32px; font-weight: 900; font-style: italic; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+.mv-ep__num { position: absolute; left: 12px; top: 10px; z-index: 2; font-family: var(--font-display); font-size: 30px; line-height: 32px; font-weight: 900; font-style: italic; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 2px 10px rgba(0, 0, 0, 0.7); }
 .mv-ep__check { position: absolute; right: 10px; top: 10px; z-index: 2; width: 38px; height: 38px; }
 .mv-ep .mova-poster__progress { z-index: 2; }
 .mv-ep__name { margin-top: 12px; padding: 0 4px; display: flex; gap: 8px; align-items: baseline; font-family: var(--font-ui); white-space: nowrap; }
@@ -152,9 +152,8 @@
 
 /* edit panel */
 .mv-edit { position: absolute; left: 230px; top: 96px; width: 1460px; height: 840px; z-index: 8; border-radius: 42px; overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 30%), rgba(26, 23, 33, 0.92);
-  border: 1px solid rgba(220, 205, 255, 0.22); box-shadow: 0 30px 80px rgba(6, 3, 12, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); }
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 30%), rgb(26, 23, 33);
+  border: 1px solid rgba(220, 205, 255, 0.22); box-shadow: 0 30px 80px rgba(6, 3, 12, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 .mv-edit .mv-panel__head { height: 176px; }
 .mv-edit .mv-panel__title { font-size: 76px; line-height: 78px; }
 .mv-edit__note { position: absolute; right: 48px; top: 58px; display: flex; align-items: center; gap: 12px; max-width: 420px; padding: 14px 18px; border-radius: 20px; background: rgba(95, 225, 232, 0.10); border: 1px solid rgba(95, 225, 232, 0.35); font-family: var(--font-ui); font-size: 15px; line-height: 20px; font-weight: 600; color: #d8f7f9; }
