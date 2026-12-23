@@ -1,6 +1,6 @@
 # Button
 
-Rounded, glossy pills that look pressable: a colour gradient, a curved highlight on the top half, a bevel (bright top lip, dark lower edge) and a soft shadow.
+Rounded, glossy pills that look pressable: a colour gradient, a sheen that fades out from the top edge (in the app; the mockups have a curved highlight inside), a bevel (bright top lip, dark lower edge) and a soft shadow.
 
 - **Primary** `.mova-btn--primary` (violet gloss, `on-accent` label): the one main action of a view, usually Play or Resume. `--lg` (60 px) for the hero action on film and saga pages.
 - **Secondary** `.mova-btn`: blue graphite gloss. **Lime** `.mova-btn--lime`: confirm a choice (Use this match). **Quiet**: no body, for Cancel. **Danger**: red label, always behind a confirmation.

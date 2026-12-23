@@ -92,7 +92,7 @@
 .mova-glass--video { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 35%), var(--overlay); }
 .mova-well { background: var(--well); box-shadow: var(--well-inset); border: 1px solid var(--line); }
 
-/* Gloss: a curved top highlight, a bevel and a colour. --g1 top, --g2 bottom. */
+/* Gloss: a sheen that fades out edge to edge, a bevel and a colour. --g1 top, --g2 bottom. */
 .mova-gloss {
   --g1: var(--graphite); --g2: var(--solid);
   position: relative; isolation: isolate;
@@ -101,9 +101,8 @@
   box-shadow: var(--shadow-2), var(--bevel);
 }
 .mova-gloss::before {
-  content: ""; position: absolute; left: 6%; right: 6%; top: 2px; height: 48%; z-index: -1;
-  border-radius: 999px 999px 40% 40% / 999px 999px 30% 30%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.04));
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 60%);
   pointer-events: none;
 }
 .mova-gloss--accent { --g1: var(--accent-top); --g2: var(--accent-deep); color: var(--on-accent); }
@@ -147,14 +146,13 @@
   transition: transform var(--duration-fast) var(--ease-pop), box-shadow var(--duration-fast) var(--ease-out), filter var(--duration-fast) var(--ease-out);
 }
 .mova-btn::before {
-  content: ""; position: absolute; left: 8%; right: 8%; top: 2px; height: 46%; z-index: -1;
-  border-radius: 999px 999px 40% 40% / 999px 999px 30% 30%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.03));
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0) 60%);
   pointer-events: none;
 }
 .mova-btn .mova-icon { width: 22px; height: 22px; margin-left: calc(-1 * var(--space-1)); }
 .mova-btn--primary { --g1: var(--accent-top); --g2: var(--accent-deep); color: var(--on-accent); text-shadow: 0 1px 1px rgba(40, 10, 90, 0.45); }
-.mova-btn--primary::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.05)); }
+.mova-btn--primary::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 60%); }
 .mova-btn--lime { --g1: var(--lime); --g2: var(--lime-deep); color: var(--on-lime); }
 .mova-btn--quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--text-muted); }
 .mova-btn--quiet::before { display: none; }
