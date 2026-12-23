@@ -4,19 +4,19 @@ Mova is a personal movie and show library for Windows. It reads the owner's own 
 
 Owner: Yassin Farkhani (github.com/yassin-farkhani). Final-year Computer Engineering student, security-minded.
 
-**This project is urgent.** Work in clear phases, but keep moving: inside a phase, finish a step, check it, commit it and go straight to the next one. Stop only at the checkpoints in the phase prompts, when something is unclear, or before anything that needs the owner's OK (installs, new dependencies).
+**Mova is finished and released** (v1.0.0 on 22 December 2026). Work is now maintenance: fixes, small upgrades and the occasional feature. Keep each change small and leave the rest as it is. Stop when something is unclear, or before anything that needs the owner's OK: installs, new dependencies, pushes and releases.
 
 ## Environment
 
 - Windows 11, **PowerShell 5.1**. Do not chain commands with `&&` or `||` (not supported in 5.1). Use separate commands, or `;` plus `if ($?) { ... }`. Environment variables are `$env:NAME`.
 - Laptop: GIGABYTE G5 KF5, i5-13500H, 32 GB RAM, Intel Iris Xe (drives the internal panel) + RTX 4060 Laptop. Screen 1920 × 1080 at 100 % scaling. Mouse and keyboard, no gamepad.
-- Installed: VS Code, Git, Python. Needed (check, and install only with an OK): Node.js LTS + npm, Rust stable with the MSVC toolchain (rustup), Microsoft C++ Build Tools, WebView2 (built into Windows 11).
+- Installed: VS Code, Git, GitHub CLI (`gh`), Python (run it as `py`), Node.js + npm, Rust stable with the MSVC toolchain (rustup), Microsoft C++ Build Tools, WebView2 (built into Windows 11).
 - Repo: `C:\dev\projects\mova`. Test videos go in `samples/` (git-ignored). Never commit video files.
 - Before a long or system-wide install, say what and why, and wait for an OK.
 
 ## Stack
 
-Versions were current on 19 December 2026. Install the latest release within the same major version, and check the docs if an API differs from what you expect.
+Stay within these major versions when updating, and check the docs if an API differs from what you expect. A new major version needs the owner's OK.
 
 | Area | Choice |
 | --- | --- |
@@ -64,7 +64,7 @@ The owner picks one **Mova folder** on first run. Mova creates `Movies` and `Sho
 
 ### TMDB
 
-- Free for non-commercial use with attribution. Show "This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." in Settings → About and in the README. Check the current terms before release.
+- Free for non-commercial use with attribution. Show "This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." with the TMDB logo, in Settings and in the README. The wording comes from their API terms; check the current terms before a release.
 - Movies by folder or file name plus year; shows by folder name plus year; then the season details endpoint gives episode titles, overviews and stills. Language `en-US`.
 - One confident match is applied automatically. Close calls and misses go to the review queue (the Review matches screen); the owner can pick a candidate, search again, or keep the folder name ("Not on TMDB").
 - Posters (w500), backdrops (w1280) and stills (w300) are downloaded once, resized and cached for offline use.
@@ -72,10 +72,10 @@ The owner picks one **Mova folder** on first run. Mova creates `Movies` and `Sho
 
 ## Design
 
-Everything visual comes from `design/`. Read `design/README.md` and `design/components/*.md` before touching UI, and open the mockups.
+The look comes from `design/`. Read `design/README.md` and `design/components/*.md` before touching UI. **Where the app and the mockups differ, the app is right**: the owner changed things while trying it (see "Decided while building" below).
 
-- `design/tokens.json` is the source of truth; `design/tokens.css` is generated from it; `design/components.css` holds the component classes (prefix `mova-`); `design/screens.css` holds the screen-level classes used by the mockups (`mv-`, `pl-`, `mp-`, `sg-`, `rv-`, `st-`, `se-`). Copy the three CSS files into `src/lib/styles/` and port the screen classes into the Svelte components that use them. Drop the `@font-face` rules from `tokens.css` and import `@fontsource-variable/exo-2` (upright and italic) instead.
-- `design/mockups/*.html` are the screens as plain HTML (open them in a browser, 1920 × 1080); `design/screens/*.png` are the same screens as pictures. Match them.
+- `design/tokens.json` is the source of truth; `design/tokens.css` is generated from it; `design/components.css` holds the component classes (prefix `mova-`); `design/screens.css` holds the screen-level classes used by the mockups (`mv-`, `pl-`, `mp-`, `sg-`, `rv-`, `st-`, `se-`). The app uses its own copies in `src/lib/styles/`, which have changed since: edit those, and never overwrite them with the files in `design/`. Exo 2 comes from `@fontsource-variable/exo-2` (upright and italic), not from `@font-face` rules.
+- `design/mockups/*.html` are the screens as plain HTML (open them in a browser, 1920 × 1080); `design/screens/*.png` are the same screens as pictures. They are the starting point for new UI.
 - Icons: `design/brand/icons/*.png` (128 px, transparent, no baked shadow; `.mova-gicon` adds the shadow) at 32 px and above. Line icons (inline SVG, 24 px grid, 2 px round strokes, `currentColor`, see `design/components/Icon.md`) only for small UI under 32 px: window buttons, chevrons, chips, keycaps.
 - Logo: `design/brand/logo/`. The app icon is generated from `mova-mark.png` with `npx tauri icon`. The wordmark is an image, never typed text.
 - **Stage**: every screen is laid out on a 1920 × 1080 stage, scaled uniformly to fit the window (CSS `zoom` on the stage), centered, with the ambient background filling the rest. Window chrome (title, top pills, corner hints, dock) is pinned to the window's edges with the stage's `--bleed-x` and `--bleed-y`, so it stays in place at any window shape. The window starts maximized; minimum 1280 × 720. Custom title bar as in Onda (`decorations: false`, window buttons in the top-right pill).
@@ -83,6 +83,18 @@ Everything visual comes from `design/`. Read `design/README.md` and `design/comp
 - `<html data-theme="dark">` is the only theme for now (light comes later). Motion follows `data-motion="on|off|system"`: on by default, whatever Windows says; "system" follows Windows' animation setting.
 - Accessibility: 4.5:1 text contrast, visible focus (the violet selection frame is the focus ring), native `<button>`/`<input>`, `aria-label` on icon-only buttons. Everything works with the mouse too: hovering a movie or show tile only highlights it, a click selects it and a click on the selected tile opens it; in menus and the dock, hover selects and click activates. The wheel scrolls shelves.
 - UI copy in English, sentence case.
+
+### Decided while building
+
+The owner chose these while trying the app. Do not undo them.
+
+- Enter on a shelf opens the page; on Continue it plays.
+- Searching for a show's name does not list all its episodes.
+- Player controls are smaller than in the mockups. Keep new player UI compact too.
+- No chapter marks on the seek bar and no library meter in the top pill.
+- White keycaps on buttons (`mv-tag`) are off by default, with a setting. The corner hints stay, and no hint names two keys that do the same thing.
+- Esc on Movies asks whether to quit, with Stay selected first.
+- Corner animations play only at launch and after a video.
 
 ### Keys
 
@@ -105,7 +117,8 @@ These are the defaults; decoding, seek step, autoplay, countdown and languages c
 - Rust: `cargo fmt`; `cargo clippy -- -D warnings` clean. No `unwrap()` or `expect()` on fallible paths outside tests.
 - TypeScript strict; `npm run check` clean.
 - Tests for pure logic: name parsing (seasons, episodes, years), folder rules, override merging, progress rules, DB queries. Fixtures are generated in the test (empty or tiny files with the right names), never real videos.
-- A step is done when it builds, checks and tests are clean, it works in `npm run tauri dev`, and it is committed.
+- A change is done when it builds, checks and tests are clean, it works in `npm run tauri dev`, and it is committed.
+- Test the app under another identifier, so the owner's library stays untouched: `npm run tauri dev -- --config <file>`, where the file holds `{"identifier": "io.github.yassinfarkhani.mova.test"}`. Credential Manager is shared, so the test app uses the same TMDB key.
 
 ## Authorship
 
@@ -135,11 +148,18 @@ Mention AI assistance in exactly two places, and nowhere else in the README:
 - libmpv is LGPL: ship its license text and a link to the source of the exact build with every release.
 - Before stating a current fact about a tool, API or service (version, limit, price, terms), check its official docs.
 
-## Phases
+## Releases
 
-1. **Base and player proof** (`docs/phase-1-prompt.md`): scaffold, design foundation, libmpv in the window, with a go/no-go checkpoint.
-2. **Library engine** (`docs/phase-2-prompt.md`): database, Mova folder, scanner, TMDB, image cache, review queue, watcher.
-3. **Screens** (`docs/phase-3-prompt.md`): every screen on real data, search, continue, edits.
-4. **Player and release** (`docs/phase-4-prompt.md`): the full player, settings, polish, installer and v1.0.0 on GitHub Releases.
+Ask before each release. The update check in Mova only sees published GitHub releases, not tags.
 
-Later, not now: light theme, Windows media controls, an intro-skip marker.
+1. Set the version in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`, and commit it as `Set version x.y.z`.
+2. Check that the DLLs in `src-tauri/lib/` match the SHA-256 values in `static/licenses/third-party.txt`. The setup script downloads the latest libmpv, so after running it, update the build, source and hash there and in the release notes.
+3. Run all the checks, then `npm run tauri build`. The installer lands in `src-tauri/target/release/bundle/nsis/`.
+4. Let the owner try the installer.
+5. With their OK, push `main` and an annotated tag `vx.y.z`, and publish the release with the installer attached. The notes follow the last release: what changed, how to update, the installer's SHA-256, the licenses and the TMDB notice.
+
+## History and later
+
+Mova was built in four phases; their prompts are kept in `docs/phase-*-prompt.md` as a record, not as instructions. The reasons for the main choices are in `docs/decisions.md`: add to it when a choice changes.
+
+Later, only when the owner asks: light theme, Windows media controls, an intro-skip marker.
