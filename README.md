@@ -22,7 +22,7 @@ Mova plays the movies and shows you own from one folder on your PC. It reads `Mo
 | | |
 | --- | --- |
 | ![A saga](docs/screenshots/saga.jpg) | ![A show](docs/screenshots/show.jpg) |
-| ![A movie](docs/screenshots/movie.jpg) | ![Settings](docs/screenshots/settings.jpg) |
+| ![A movie](docs/screenshots/movie.jpg) | ![Subtitle settings](docs/screenshots/settings.jpg) |
 
 The screenshots show the real app with a demo library: placeholder files named after open and public domain films.
 
