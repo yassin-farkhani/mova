@@ -289,6 +289,18 @@ pub async fn remove_from_continue(app: AppHandle, key: String) -> Result<()> {
     .await
 }
 
+/// For one video, or for all of a saga or show: not watched, and nothing to resume.
+#[tauri::command]
+pub async fn reset_progress(app: AppHandle, key: String) -> Result<()> {
+    let page = app.clone();
+    run(app, move |mova| {
+        playback::reset_progress(&mova.db(), &key)?;
+        let _ = page.emit(LIBRARY_CHANGED, ());
+        Ok(())
+    })
+    .await
+}
+
 /// Reads the whole Mova folder again, or just one movie, saga or show.
 #[tauri::command]
 pub async fn rescan(app: AppHandle, key: Option<String>) -> Result<()> {

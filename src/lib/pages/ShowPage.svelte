@@ -10,7 +10,7 @@
   import { library } from "#lib/library/library.svelte.ts";
   import { showsPages } from "#lib/library/places.svelte.ts";
   import { isSeasonWatched, seasonCount, showKeys } from "#lib/library/shows.ts";
-  import { episodesOf, isWatched, nextEpisode, resumePoint, watchedShare } from "#lib/library/watching.ts";
+  import { episodesOf, hasProgress, isStarted, isWatched, nextEpisode, resumePoint, watchedShare } from "#lib/library/watching.ts";
   import { openLayer, plainKey } from "#lib/nav/layers.svelte.ts";
   import { enterZone, zoneKey, type Zone } from "#lib/nav/zones.ts";
   import { play } from "#lib/player/playing.svelte.ts";
@@ -93,6 +93,11 @@
       ? [{ text: `Play ${episodeCode(first.season, first.episode) ?? "first episode"}`, icon: next ? ("refresh" as const) : ("play" as const), primary: !next, run: startFirst }]
       : []),
     { text: "Edit show", icon: "pencil", run: edit },
+  ]);
+
+  const resets = $derived([
+    ...(current && isStarted(current.file) ? [{ text: current.number === null ? "This episode" : `Episode ${current.number}`, key: current.key }] : []),
+    ...(hasProgress({ kind: "show", ...show }) ? [{ text: "Whole show", key: show.key }] : []),
   ]);
 
   const goBack = () => void goto(back.path);
@@ -217,7 +222,7 @@
 {/key}
 
 {#if panel === "menu"}
-  <PageMenu entry={show} name="Show" onedit={edit} onclose={() => (panel = null)} />
+  <PageMenu entry={show} name="Show" {resets} onedit={edit} onclose={() => (panel = null)} />
 {:else if panel === "edit"}
   <EditPanel entry={{ kind: "show", ...show }} onclose={() => (panel = null)} />
 {/if}

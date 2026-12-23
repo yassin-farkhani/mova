@@ -7,7 +7,7 @@
   import { fileTracks, type Movie, type Track } from "#lib/api/library.ts";
   import { audioFacts, fileFacts, formatLength, movieLength, subtitleFacts, videoFacts, videoQuality } from "#lib/library/describe.ts";
   import { library } from "#lib/library/library.svelte.ts";
-  import { isWatched, resumePoint } from "#lib/library/watching.ts";
+  import { isStarted, isWatched, resumePoint } from "#lib/library/watching.ts";
   import { openLayer, plainKey } from "#lib/nav/layers.svelte.ts";
   import { notify } from "#lib/nav/notice.svelte.ts";
   import { enterZone, zoneKey } from "#lib/nav/zones.ts";
@@ -121,7 +121,7 @@
 </div>
 
 {#if panel === "menu"}
-  <PageMenu entry={movie} name="Movie" onedit={edit} onclose={() => (panel = null)} />
+  <PageMenu entry={movie} name="Movie" resets={isStarted(file) ? [{ text: "Reset", key: movie.key }] : []} onedit={edit} onclose={() => (panel = null)} />
 {:else if panel === "edit"}
   <EditPanel entry={{ kind: "movie", ...movie }} onclose={() => (panel = null)} />
 {/if}

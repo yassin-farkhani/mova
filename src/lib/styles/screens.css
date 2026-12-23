@@ -21,11 +21,6 @@
 .mv-winbtns .mova-winbtn { width: 30px; height: 30px; }
 .mv-winbtns .mova-icon { width: 16px; height: 16px; }
 
-.mv-shelfpill { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 22px; border-radius: 30px; z-index: 6; }
-.mv-shelfpill i { width: 12px; height: 12px; border-radius: 50%; background: rgba(180, 173, 196, 0.45); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); }
-.mv-shelfpill .is-on { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px 0 10px; border-radius: 19px; background: linear-gradient(180deg, rgba(185, 155, 255, 0.28), rgba(138, 92, 246, 0.18)); border: 1px solid rgba(185, 155, 255, 0.45); font-family: var(--font-ui); font-size: 18px; line-height: 22px; font-weight: 800; color: var(--text); white-space: nowrap; }
-.mv-shelfpill .is-on::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff 0 18%, var(--accent-hi) 30%, var(--accent-deep) 100%); box-shadow: 0 0 10px var(--focus-glow); }
-.mv-shelfpill .is-on b { font-weight: 800; color: var(--accent-hi); }
 
 .mv-grid { position: absolute; left: 0; right: 0; top: 140px; height: 740px; z-index: 2;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%); }

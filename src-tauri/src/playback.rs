@@ -227,6 +227,17 @@ pub fn remove_from_continue(conn: &Connection, key: &str) -> Result<()> {
     Ok(())
 }
 
+/// Forgets where a video was left and whether it was watched. `key` is a video,
+/// or a folder with all that is inside it.
+pub fn reset_progress(conn: &Connection, key: &str) -> Result<()> {
+    conn.execute(
+        "DELETE FROM progress
+         WHERE file_path = ?1 OR substr(file_path, 1, length(?1) + 1) = ?1 || '/'",
+        [key],
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -325,6 +336,29 @@ mod tests {
         playback.follow(event, || Some(3600.0));
         playback.end(&conn).unwrap();
         assert_eq!(saved(&conn, "2.mkv"), Some((700.0, false)));
+    }
+
+    #[test]
+    fn progress_is_reset_for_a_video_or_all_of_a_folder() {
+        let conn = open_in_memory();
+        let paths = [
+            "Shows/A_/S1/1.mkv",
+            "Shows/A_/S1/2.mkv",
+            "Shows/AB/S1/1.mkv",
+        ];
+        for path in paths {
+            watch(&conn, path, HOUR, 600.0);
+        }
+        let left = || paths.map(|path| saved(&conn, path).is_some());
+        reset_progress(&conn, "Shows/A_/S1/1.mkv").unwrap();
+        assert_eq!(left(), [false, true, true]);
+        reset_progress(&conn, "Shows/A").unwrap();
+        assert_eq!(left(), [false, true, true]);
+        reset_progress(&conn, "Shows/A_").unwrap();
+        assert_eq!(left(), [false, false, true]);
+        // It is new again, so a short look does not start it.
+        watch(&conn, paths[0], HOUR, 8.0);
+        assert_eq!(saved(&conn, paths[0]), None);
     }
 
     #[test]

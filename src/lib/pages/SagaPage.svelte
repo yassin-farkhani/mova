@@ -9,7 +9,7 @@
   import { plural, yearSpan } from "#lib/library/describe.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { sagasPlace } from "#lib/library/places.svelte.ts";
-  import { isWatched, nextMovie, resumePoint, watchedShare } from "#lib/library/watching.ts";
+  import { hasProgress, isStarted, isWatched, nextMovie, resumePoint, watchedShare } from "#lib/library/watching.ts";
   import { openLayer, plainKey } from "#lib/nav/layers.svelte.ts";
   import { enterZone, zoneKey, type Zone } from "#lib/nav/zones.ts";
   import { play } from "#lib/player/playing.svelte.ts";
@@ -61,6 +61,11 @@
     { text: "Edit saga", icon: "pencil", run: edit },
   ]);
 
+  const resets = $derived([
+    ...(isStarted(current.file) ? [{ text: "This movie", key: current.key }] : []),
+    ...(hasProgress({ kind: "saga", ...saga }) ? [{ text: "Whole saga", key: saga.key }] : []),
+  ]);
+
   const goBack = () => void goto(back.path);
   const details = () => void goto(`/movies/${encodeURIComponent(current.key)}`);
   const zones: Zone[] = [{ root: () => row }, { root: () => railRow, focus: () => rail?.focus(), move: (step) => rail?.move(step) }];
@@ -75,7 +80,6 @@
         ],
         right: [
           { key: "Enter", text: "Play", run: () => start(current) },
-          { key: "I", text: "Details", run: details },
           { key: "M", text: "Menu", run: () => (panel = "menu") },
         ],
       }),
@@ -86,9 +90,6 @@
         switch (plainKey(event)) {
           case "Escape":
             goBack();
-            return true;
-          case "i":
-            details();
             return true;
           case "e":
             edit();
@@ -149,7 +150,7 @@
 </Rail>
 
 {#if panel === "menu"}
-  <PageMenu entry={saga} name="Saga" onedit={edit} onclose={() => (panel = null)} />
+  <PageMenu entry={saga} name="Saga" {resets} ondetails={details} onedit={edit} onclose={() => (panel = null)} />
 {:else if panel === "edit"}
   <EditPanel entry={{ kind: "saga", ...saga }} onclose={() => (panel = null)} />
 {/if}

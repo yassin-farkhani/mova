@@ -6,11 +6,12 @@
   import { continueLabel, episodeCode, formatLength } from "#lib/library/describe.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { continuePlace as place } from "#lib/library/places.svelte.ts";
-  import { inProgress, resumePoint, timeLeft, watchedShare, type InProgress } from "#lib/library/watching.ts";
+  import { inProgress, isStarted, resumePoint, timeLeft, watchedShare, type InProgress } from "#lib/library/watching.ts";
   import { openLayer, plainKey } from "#lib/nav/layers.svelte.ts";
   import { removeFromContinue } from "#lib/api/playback.ts";
   import { notify } from "#lib/nav/notice.svelte.ts";
   import MenuPanel, { type MenuOption } from "#lib/panels/MenuPanel.svelte";
+  import ResetDialog from "#lib/panels/ResetDialog.svelte";
   import ShortcutsDialog from "#lib/panels/ShortcutsDialog.svelte";
   import { play } from "#lib/player/playing.svelte.ts";
   import EmptyShelf from "#lib/shelf/EmptyShelf.svelte";
@@ -18,7 +19,7 @@
   import type { ShelfItem } from "#lib/shelf/ShelfTile.svelte";
 
   let shelf: Shelf | undefined = $state();
-  let panel: "menu" | "help" | null = $state(null);
+  let panel: "menu" | "reset" | "help" | null = $state(null);
 
   const list = $derived(inProgress(library.all));
   const items = $derived(list.map(toItem));
@@ -60,32 +61,34 @@
     if (current) removeFromContinue(current.key).catch(notify);
   }
 
+  /** The next episode of a show has progress of its own only when it is halfway. */
+  const resets = $derived.by(() => {
+    if (!current) return [];
+    if (current.kind === "movie") return [{ text: "Reset", key: current.key }];
+    const { episode } = current.next;
+    return [...(isStarted(episode.file) ? [{ text: "This episode", key: episode.key }] : []), { text: "Whole show", key: current.key }];
+  });
+
   const options: MenuOption[] = $derived([
     { icon: "refresh", label: "Play from start", run: playFromStart },
     { icon: "details", label: "Details", run: details },
     { icon: "close", label: "Remove from Continue", run: remove },
+    { icon: "unwatched", label: "Reset progress", run: () => (panel = "reset") },
   ]);
 
   onMount(() =>
     openLayer({
       hints: () => ({
-        left: current ? [{ key: "I", text: "Details", run: details }] : [],
+        left: [],
         right: current ? [{ key: "Enter", text: resumePoint(fileOf(current)) === undefined ? "Play" : "Resume", run: () => start(current) }, { key: "M", text: "Menu", run: () => (panel = "menu") }] : [],
       }),
       focus: () => shelf?.focus(),
       onkey(event) {
         if (shelf?.onkey(event)) return true;
         if (!current) return false;
-        switch (plainKey(event)) {
-          case "i":
-            details();
-            return true;
-          case "m":
-            panel = "menu";
-            return true;
-          default:
-            return false;
-        }
+        if (plainKey(event) !== "m") return false;
+        panel = "menu";
+        return true;
       },
     }),
   );
@@ -107,6 +110,8 @@
     onhelp={() => (panel = "help")}
     onclose={() => (panel = null)}
   />
+{:else if panel === "reset" && current}
+  <ResetDialog title={current.title} choices={resets} onclose={() => (panel = null)} />
 {:else if panel === "help"}
   <ShortcutsDialog onclose={() => (panel = null)} />
 {/if}

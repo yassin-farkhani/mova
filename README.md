@@ -65,8 +65,8 @@ The key is kept in Windows Credential Manager. Without one, Mova works with the 
 | Where | Keys |
 | --- | --- |
 | Everywhere | Arrows move · Enter opens or plays · Esc goes back · Ctrl+Tab next section · Ctrl+K search |
-| Shelves | F filter · M menu · C continue watching · R review matches |
-| Pages | E edit |
+| Shelves | M menu · C continue watching · R review matches |
+| Pages | F next season · E edit · M menu |
 | Player | Space pause · ← → skip · ↑ ↓ volume · M mute · F fullscreen · A audio · S subtitles · N next |
 
 ## How it is built

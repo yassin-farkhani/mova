@@ -90,6 +90,7 @@ pub fn run() {
             commands::end_playback,
             commands::choose_track,
             commands::remove_from_continue,
+            commands::reset_progress,
             commands::search_library,
             commands::review_list,
             commands::pick_match,

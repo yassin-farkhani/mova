@@ -69,9 +69,6 @@ html.is-playing .app {
 .stage .mv-scrim {
   inset: calc(0px - var(--bleed-y)) calc(0px - var(--bleed-x));
 }
-.stage .mv-shelfpill {
-  top: calc(40px - var(--bleed-y));
-}
 .stage .mv-dock {
   bottom: calc(18px - var(--bleed-y));
 }

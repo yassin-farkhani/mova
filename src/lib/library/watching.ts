@@ -1,6 +1,6 @@
 // What has been watched, what is halfway and what comes next.
 
-import type { Episode, Library, Movie, MovieEntry, Season, Show, VideoFile } from "#lib/api/library.ts";
+import type { Entry, Episode, Library, Movie, MovieEntry, Season, Show, VideoFile } from "#lib/api/library.ts";
 
 export const isWatched = (file: VideoFile | null) => file?.progress?.watched ?? false;
 
@@ -56,6 +56,12 @@ export const episodesOf = (show: Show): NextEpisode[] =>
 
 /** The episode to go on with; nothing before the show is started or once it is finished. */
 export const nextEpisode = (show: Show) => nextOf(episodesOf(show), (e) => e.episode.file);
+
+/** Whether any video of a movie, saga or show has been played, also one in no season. */
+export function hasProgress(entry: Entry): boolean {
+  const items = entry.kind === "show" ? [...episodesOf(entry).map((e) => e.episode), ...entry.loose] : moviesOf(entry);
+  return items.some(({ file }) => isStarted(file));
+}
 
 export type InProgress = {
   key: string;

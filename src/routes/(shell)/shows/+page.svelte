@@ -5,7 +5,7 @@
   import { library } from "#lib/library/library.svelte.ts";
   import { newSince } from "#lib/library/movies.ts";
   import { showsPlace as place } from "#lib/library/places.svelte.ts";
-  import { arrangeShows, fitsShow, newEpisodes, SHOW_FILTERS, SHOW_SORTS, showKeys, showShare } from "#lib/library/shows.ts";
+  import { newEpisodes, SHOW_SORTS, showKeys, showShare, sortShows } from "#lib/library/shows.ts";
   import { nextEpisode } from "#lib/library/watching.ts";
   import LibraryShelf from "#lib/shelf/LibraryShelf.svelte";
   import type { ShelfItem } from "#lib/shelf/ShelfTile.svelte";
@@ -14,8 +14,7 @@
 
   const shows = $derived(library.all.shows);
   const since = $derived(newSince(library.all, Date.now() / 1000));
-  const filters = $derived(SHOW_FILTERS.map((f) => ({ ...f, count: shows.filter((show) => fitsShow(show, f.id)).length })));
-  const entries: ShowEntry[] = $derived(arrangeShows(shows, place.filter, place.sort).map((show) => ({ kind: "show", ...show })));
+  const entries: ShowEntry[] = $derived(sortShows(shows, place.sort).map((show) => ({ kind: "show", ...show })));
 
   function badgeOf(show: Show): ShelfItem["badge"] {
     if (showKeys(show).some((key) => library.toReview.has(key))) return { text: "Review", tone: "orange" };
@@ -48,13 +47,6 @@
   {entries}
   {toItem}
   {place}
-  {filters}
   sorts={SHOW_SORTS}
   empty={{ icon: "library", title: "No shows yet", text: "Give each show its own folder in the Shows folder and it shows up here." }}
-  emptyFilter={(filter) =>
-    filter === "miniseries"
-      ? { icon: "library", title: "No miniseries", text: "A show without season folders is a miniseries." }
-      : filter === "watching"
-        ? { icon: "continue-watching", title: "Nothing you are watching", text: "Shows you start and have not finished stay here." }
-        : { icon: "unwatched", title: "No unwatched shows", text: "Press Esc to see all shows." }}
 />

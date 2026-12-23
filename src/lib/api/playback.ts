@@ -22,5 +22,8 @@ export const endPlayback = () => invoke<void>("end_playback");
 /** For a movie, or for every episode of a show. */
 export const chooseTrack = (owner: string, choice: Partial<TrackChoice>) => invoke<void>("choose_track", { owner, audio: choice.audio ?? null, subtitle: choice.subtitle ?? null });
 
+/** Not watched, and nothing to resume: one video, or all of a movie, saga or show. */
+export const resetProgress = (key: string) => invoke<void>("reset_progress", { key });
+
 /** Until it is played again. */
 export const removeFromContinue = (key: string) => invoke<void>("remove_from_continue", { key });

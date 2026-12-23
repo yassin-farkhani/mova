@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import type { Episode, Library, Movie, MovieEntry, Progress, Show, Track, VideoFile } from "#lib/api/library.ts";
 import type { ReviewItem } from "#lib/api/review.ts";
 import { audioFacts, episodeCode, formatLength, formatSize, movieLabel, sagaLabel, showLabel, showMeta, subtitleFacts, videoFacts, videoQuality, yearSpan } from "./describe.ts";
-import { arrangeMovies, filterCount, following, MOVIE_FILTERS, newSince } from "./movies.ts";
-import { arrangeShows, newEpisodes, seasonCount, showShare } from "./shows.ts";
+import { following, MOVIE_SORTS, newMovies, newSince, sortMovies } from "./movies.ts";
+import { newEpisodes, seasonCount, showShare, sortShows } from "./shows.ts";
 import { groupHits, moveInResults } from "./search.ts";
 import { searchName, seasonChoices, suggestNumbers } from "./review.ts";
 import { videoAfter, videoAt } from "./videos.ts";
 import { parseTrackList, sameTrack } from "#lib/player/tracks.ts";
-import { inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
+import { hasProgress, inProgress, nextEpisode, nextMovie, resumePoint, watchedShare } from "./watching.ts";
 
 const DAY = 24 * 60 * 60;
 const NOW = 1000 * DAY;
@@ -77,7 +77,7 @@ function show(title: string, seasons: (Progress | null)[][]): Show {
     })),
   };
 }
-const titles = (entries: { title: { value: string } }[]) => entries.map((e) => e.title.value).join(", ");
+const titles = (entries: readonly { title: { value: string } }[]) => entries.map((e) => e.title.value).join(", ");
 
 test("lengths and year spans read as in the design", () => {
   assert.equal(formatLength(12 * 60), "12 min");
@@ -181,15 +181,14 @@ test("a show counts its seasons and names the next episode", () => {
   assert.equal(episodeCode(undefined, { ...special, number: null }), undefined);
 });
 
-test("shows filter by what is being watched and move up with new episodes", () => {
+test("shows move up with new episodes", () => {
   const watching = show("A", [[seen(1), null]]);
   const done = show("B", [[seen(1)]]);
   const fresh = show("C", [[null, null]]);
   fresh.seasons[0].episodes[1].addedAt = NOW - DAY;
   const shows = [watching, done, fresh];
-  assert.equal(titles(arrangeShows(shows, "watching", "title")), "A");
-  assert.equal(titles(arrangeShows(shows, "unwatched", "title")), "C");
-  assert.equal(titles(arrangeShows(shows, "all", "recent")), "C, A, B");
+  assert.equal(titles(sortShows(shows, "recent")), "C, A, B");
+  assert.equal(titles(sortShows(shows, "title")), "A, B, C");
   assert.equal(newEpisodes(fresh, NOW - 2 * DAY), 1);
   assert.equal(newEpisodes(watching, NOW - 2 * DAY), 0);
 });
@@ -241,37 +240,37 @@ test("in progress lists halfway movies, also in sagas, and started shows", () =>
 test("the first scan is not news, later arrivals are until they are started", () => {
   const added = (days: number, progress: Progress | null = null) => ({ addedAt: NOW - days * DAY, file: file(progress) });
   const fresh: Library = { movies: [single("A", 2000, added(1)), single("B", 2000, added(1))], shows: [] };
-  assert.equal(filterCount(fresh.movies, "new", newSince(fresh, NOW)), 0);
+  assert.equal(newMovies(fresh.movies[0], newSince(fresh, NOW)), 0);
 
   const grown: Library = {
     movies: [single("Old", 2000, added(90)), single("Weeks ago", 2000, added(20)), single("Yesterday", 2000, added(1)), single("Started", 2000, added(1, at(60)))],
     shows: [],
   };
   const since = newSince(grown, NOW);
-  assert.equal(titles(arrangeMovies(grown.movies, "new", "title", since)), "Yesterday");
+  assert.equal(titles(grown.movies.filter((entry) => newMovies(entry, since) > 0)), "Yesterday");
 });
 
-test("filters count movies, and a saga stays while one of its movies fits", () => {
-  const trilogy = saga("Caminandes", [movie("One", 2013, { file: file(seen()) }), movie("Two", 2014), movie("Three", 2016)]);
-  const movies = [single("Big Buck Bunny", 2008, { file: file(seen()) }), trilogy];
-  assert.equal(filterCount(movies, "all", 0), 4);
-  assert.equal(filterCount(movies, "unwatched", 0), 2);
-  assert.equal(filterCount(movies, "sagas", 0), 1);
-  assert.equal(titles(arrangeMovies(movies, "unwatched", "title", 0)), "Caminandes");
+test("there is progress to reset once any video has been played", () => {
+  assert.equal(hasProgress(single("New", 2008)), false);
+  assert.equal(hasProgress(single("Halfway", 2008, { file: file(at(60)) })), true);
+  assert.equal(hasProgress(saga("Caminandes", [movie("One", 2013), movie("Two", 2014, { file: file(seen()) })])), true);
+  const harbor = show("Harbor", [[null], [null]]);
+  assert.equal(hasProgress({ kind: "show", ...harbor }), false);
+  const loose = { ...harbor.seasons[0].episodes[0], file: file(at(60)) };
+  assert.equal(hasProgress({ kind: "show", ...harbor, loose: [loose] }), true);
 });
 
 test("orders fall back to the title order and use a saga's newest movie", () => {
   const trilogy = saga("Caminandes", [movie("One", 2013), movie("Two", 2014, { addedAt: NOW })]);
   const movies = [single("Agent 327", 2017), single("Big Buck Bunny", 2008), trilogy];
-  assert.equal(titles(arrangeMovies(movies, "all", "recent", 0)), "Caminandes, Agent 327, Big Buck Bunny");
-  assert.equal(titles(arrangeMovies(movies, "all", "year", 0)), "Agent 327, Caminandes, Big Buck Bunny");
+  assert.equal(titles(sortMovies(movies, "recent")), "Caminandes, Agent 327, Big Buck Bunny");
+  assert.equal(titles(sortMovies(movies, "year")), "Agent 327, Caminandes, Big Buck Bunny");
   assert.equal(titles(movies), "Agent 327, Big Buck Bunny, Caminandes");
 });
 
-test("F and the menu step through the filters and wrap around", () => {
-  assert.equal(following(MOVIE_FILTERS, "all").id, "new");
-  assert.equal(following(MOVIE_FILTERS, "sagas").id, "all");
-  assert.equal(following(MOVIE_FILTERS, "all", -1).id, "sagas");
+test("the menu steps through the orders and wraps around", () => {
+  assert.equal(following(MOVIE_SORTS, "recent").id, "title");
+  assert.equal(following(MOVIE_SORTS, "year").id, "recent");
 });
 
 test("the player knows a video by its file and what comes after it", () => {

@@ -20,12 +20,11 @@
     {
       title: "Shelves and pages",
       keys: [
-        ["F", "Next filter or season"],
+        ["F", "Next season"],
         ["M", "Menu"],
         ["C", "Continue watching"],
         ["R", "Review matches"],
         ["E", "Edit"],
-        ["I", "Details, where Enter plays"],
       ],
     },
     {

@@ -2,17 +2,15 @@
 // to a section or from a page lands on the same title.
 
 import { SvelteMap } from "svelte/reactivity";
-import type { MovieFilter, MovieSort } from "./movies.ts";
-import type { ShowFilter, ShowSort } from "./shows.ts";
+import type { MovieSort } from "./movies.ts";
+import type { ShowSort } from "./shows.ts";
 
-export class Place<Filter, Sort> {
-  filter: Filter;
+export class Place<Sort> {
   sort: Sort;
   #key: string | undefined = $state();
   #index = 0;
 
-  constructor(filter: Filter, sort: Sort) {
-    this.filter = $state(filter);
+  constructor(sort: Sort) {
     this.sort = $state(sort);
   }
 
@@ -34,7 +32,7 @@ export const sagasPlace = new SvelteMap<string, string>();
 /** The season and episode last chosen on each show page. */
 export const showsPages = new SvelteMap<string, { tab: string; episode?: string }>();
 
-/** Continue has one order and no filters. */
-export const continuePlace = new Place(null, null);
-export const showsPlace = new Place<ShowFilter, ShowSort>("all", "recent");
-export const moviesPlace = new Place<MovieFilter, MovieSort>("all", "recent");
+/** Continue has one order. */
+export const continuePlace = new Place(null);
+export const showsPlace = new Place<ShowSort>("recent");
+export const moviesPlace = new Place<MovieSort>("recent");

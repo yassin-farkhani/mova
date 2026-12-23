@@ -95,14 +95,17 @@ The owner chose these while trying the app. Do not undo them.
 - White keycaps on buttons (`mv-tag`) are off by default, with a setting. The corner hints stay, and no hint names two keys that do the same thing.
 - Esc on Movies asks whether to quit, with Stay selected first.
 - Corner animations play only at launch and after a video.
+- Shelves have no filters, only an order (in the M menu). There is no key for details either: they are in the M menu of Continue and of a saga.
+- "Reset progress" (M menu) forgets where a video, saga or show was left and that it was watched. It always asks first, with Keep selected.
+- Buttons have one sheen from edge to edge, not a lighter shape inside.
 
 ### Keys
 
 | Where | Keys |
 | --- | --- |
 | Everywhere | Ctrl+Tab / Ctrl+Shift+Tab next and previous section (Movies, Shows, Continue, Search, Settings) · arrows move · Enter open or play · Esc back, and on Movies asks whether to quit · Ctrl+K search |
-| Shelves | F next shelf filter or season · I details (only where Enter plays) · M menu · C continue watching · R review matches |
-| Pages | E edit |
+| Shelves | M menu · C continue watching · R review matches |
+| Pages | F next season · E edit · M menu |
 | Player | Space play or pause · ← → 10 s · ↑ ↓ volume · M mute · F fullscreen · A audio · S subtitles · N next episode · Esc leave |
 
 ## Player defaults
