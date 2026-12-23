@@ -21,6 +21,8 @@ tauri-plugin-libmpv 0.3.2
 Exo 2
   License: SIL Open Font License 1.1 (ofl-1.1.txt)
   Source: https://github.com/googlefonts/Exo-2.0
+  The files in the fonts folder, for subtitles, are the same font converted to
+  TTF at two fixed weights.
 
 The Movie Database (TMDB)
   This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.

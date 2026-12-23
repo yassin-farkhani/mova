@@ -37,6 +37,10 @@ The screens are composed like a console home screen: one large selected tile, fi
 
 Mova is used on a laptop without a gamepad. Every control is clickable and hoverable, and every screen also works from the keyboard. Sections switch with Ctrl+Tab and Ctrl+Shift+Tab, the browser convention, instead of console shoulder buttons.
 
+## Subtitle fonts as TTF files
+
+Subtitles use the font of the interface, but libmpv draws them, and its build reads neither WOFF2 nor the weights of a variable font. `scripts/subtitle-fonts.mjs` unpacks the files of `@fontsource-variable/exo-2` and fixes them at Medium and Bold, with nothing but Node, so no other font tool or download is needed. The result is in `src-tauri/fonts/` and ships with the app.
+
 ## Exo 2 instead of Aero
 
 The owner's reference typeface, Aero, is donationware that its author says is not free for commercial use, so it cannot ship in a public repo. Exo 2 (SIL Open Font License) is the closest open match: italic 800–900 for display, upright for the interface. The logo's wordmark is an image and keeps its own letters.
