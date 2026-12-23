@@ -23,7 +23,7 @@ Exo 2
   Source: https://github.com/googlefonts/Exo-2.0
 
 The Movie Database (TMDB)
-  This product uses the TMDB API but is not endorsed or certified by TMDB.
+  This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 
 Mova is built with Tauri, Svelte, SQLite and many smaller libraries under
 permissive licenses. The exact list is in package-lock.json and

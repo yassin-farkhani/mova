@@ -97,7 +97,7 @@ The visual design, icons and logo were made with AI tools, and the code is writt
 
 <a href="https://www.themoviedb.org"><img src="static/brand/tmdb.svg" alt="TMDB" width="180"></a>
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Playback by [mpv](https://mpv.io) (libmpv, LGPL 2.1 or later), type set in Exo 2 (SIL Open Font License 1.1). The exact versions, licenses and sources are in [`static/licenses/`](static/licenses/).
+This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Playback by [mpv](https://mpv.io) (libmpv, LGPL 2.1 or later), type set in Exo 2 (SIL Open Font License 1.1). The exact versions, licenses and sources are in [`static/licenses/`](static/licenses/).
 
 ## License
 

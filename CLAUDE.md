@@ -64,7 +64,7 @@ The owner picks one **Mova folder** on first run. Mova creates `Movies` and `Sho
 
 ### TMDB
 
-- Free for non-commercial use with attribution. Show "This product uses the TMDB API but is not endorsed or certified by TMDB." in Settings → About and in the README. Check the current terms before release.
+- Free for non-commercial use with attribution. Show "This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." in Settings → About and in the README. Check the current terms before release.
 - Movies by folder or file name plus year; shows by folder name plus year; then the season details endpoint gives episode titles, overviews and stills. Language `en-US`.
 - One confident match is applied automatically. Close calls and misses go to the review queue (the Review matches screen); the owner can pick a candidate, search again, or keep the folder name ("Not on TMDB").
 - Posters (w500), backdrops (w1280) and stills (w300) are downloaded once, resized and cached for offline use.

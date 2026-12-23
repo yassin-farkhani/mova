@@ -135,7 +135,7 @@
     </div>
   {/key}
   <p class="st-legal">
-    <img src="/brand/tmdb.svg" width="180" height="13" alt="TMDB" draggable="false" />This product uses the TMDB API but is not endorsed or certified by TMDB.
+    <img src="/brand/tmdb.svg" width="180" height="13" alt="TMDB" draggable="false" />This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
   </p>
 </section>
 
