@@ -331,9 +331,20 @@
       0 2px 0 rgba(85, 48, 204, 0.85),
       0 6px 18px rgba(0, 0, 0, 0.6);
   }
-  /* Shared with the page it opens, while it opens. */
+  /* Shared with the page it opens, while it opens. The art flies below the rest of
+     the screen, so nothing of the tile may cover it. */
+  :global(.paging) .hero .frame {
+    background: none;
+  }
   :global(.paging) .hero .backdrop {
     view-transition-name: hero-art;
+    border-radius: 30px;
+  }
+  :global(.paging) .hero .sheet.back {
+    view-transition-name: hero-sheet-back;
+  }
+  :global(.paging) .hero .sheet.mid {
+    view-transition-name: hero-sheet-mid;
   }
   :global(.paging) .hero .thumb {
     view-transition-name: hero-thumb;

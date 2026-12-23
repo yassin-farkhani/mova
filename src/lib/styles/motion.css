@@ -86,6 +86,27 @@
 ::view-transition {
   pointer-events: none;
 }
+/* Named elements are drawn over everything else, so the art would hide the text,
+   the buttons and the corners until it lands. The world and the art go below, and
+   what is left of the page has no background of its own meanwhile. */
+.paging,
+.paging body,
+.paging .app {
+  background: transparent;
+}
+.paging .app > .mova-world {
+  view-transition-name: world;
+}
+::view-transition-group(world) {
+  z-index: -3;
+}
+::view-transition-group(hero-sheet-back),
+::view-transition-group(hero-sheet-mid) {
+  z-index: -2;
+}
+::view-transition-group(hero-art) {
+  z-index: -1;
+}
 ::view-transition-group(*) {
   animation-duration: 520ms;
   animation-timing-function: cubic-bezier(0.3, 1.18, 0.5, 1);

@@ -58,7 +58,7 @@ Down: scale 0.955 (tiles), 0.95 (options), 0.9 (player buttons) in 90 ms. Releas
 
 ## Opening a movie or show
 
-View Transitions API, 520 ms, `cubic-bezier(0.3, 1.18, 0.5, 1)`. Three shared elements: backdrop, thumbnail to poster, title. The rest of the page rises 26 px in 460 ms, staggered by 40 to 50 ms, starting at 120 ms. Back runs the same transition in reverse. Without the API, a 300 ms fade.
+View Transitions API, 520 ms, `cubic-bezier(0.3, 1.18, 0.5, 1)`. Three shared elements: backdrop, thumbnail to poster, title. The rest of the page rises 26 px in 460 ms, staggered by 40 to 50 ms, starting at 120 ms. The art flies below the rest of the screen, so the text, buttons and corners are seen rising over it. Back runs the same transition in reverse. Without the API, a 300 ms fade.
 
 ## Sections
 
