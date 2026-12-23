@@ -29,7 +29,7 @@
     display: flex;
     gap: 10px;
   }
-  .control :global(:is(button, select)) {
+  .control :global(:is(button, select, input)) {
     outline: none;
   }
   .control :global(.mova-btn) {

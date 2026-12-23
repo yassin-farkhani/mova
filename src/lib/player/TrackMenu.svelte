@@ -3,7 +3,7 @@
   import { onMount } from "svelte";
   import type { MenuItem } from "./tracks.ts";
 
-  let { header, items, onpick }: { header: string; items: MenuItem[]; onpick: (id: number | null) => void } = $props();
+  let { header, items, onpick }: { header: string; items: MenuItem[]; onpick: (id: MenuItem["id"]) => void } = $props();
 
   /** Items past this one rise together, so a long list never keeps the last ones waiting. */
   const STAGGERED = 9;
@@ -35,8 +35,8 @@
     <button
       class={["mova-menu__item mova-ring", { "is-selected": i === selected }]}
       style:--order={Math.min(i, STAGGERED)}
-      role="menuitemradio"
-      aria-checked={item.checked}
+      role={item.action ? "menuitem" : "menuitemradio"}
+      aria-checked={item.action ? undefined : item.checked}
       onclick={() => onpick(item.id)}
       onpointerenter={() => select(i)}
       onfocus={() => (selected = i)}

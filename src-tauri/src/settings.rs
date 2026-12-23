@@ -67,6 +67,65 @@ pub enum Motion {
     System,
 }
 
+/// How subtitles look. Mova's own look is the default. The page turns it into
+/// options of mpv (src/lib/settings/subtitles.ts).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SubtitleStyle {
+    pub font: String,
+    /// Percent of the size mpv would use.
+    pub size: u32,
+    pub bold: bool,
+    pub italic: bool,
+    /// "#rrggbb", like the other colors.
+    pub color: String,
+    /// Percent, of the text and its outline.
+    pub opacity: u32,
+    /// Tenths of a line of a 720p picture, like the shadow and the spacing.
+    pub outline: u32,
+    pub outline_color: String,
+    pub shadow: u32,
+    /// Percent of opacity of the box behind the text; 0 for no box.
+    pub background: u32,
+    pub background_color: String,
+    pub at_top: bool,
+    /// From the edge of the picture, in percent of its height.
+    pub distance: u32,
+    /// "left", "center" or "right".
+    pub align: String,
+    pub letter_spacing: i32,
+    pub line_spacing: i32,
+    /// Subtitles may use the black bars around the picture.
+    pub black_bars: bool,
+    /// This look also replaces the one inside .ass files.
+    pub restyle: bool,
+}
+
+impl Default for SubtitleStyle {
+    fn default() -> Self {
+        Self {
+            font: "Exo 2".into(),
+            size: 75,
+            bold: false,
+            italic: false,
+            color: "#ffffff".into(),
+            opacity: 100,
+            outline: 16,
+            outline_color: "#000000".into(),
+            shadow: 0,
+            background: 0,
+            background_color: "#000000".into(),
+            at_top: false,
+            distance: 5,
+            align: "center".into(),
+            letter_spacing: 0,
+            line_spacing: 0,
+            black_bars: true,
+            restyle: false,
+        }
+    }
+}
+
 /// What the owner likes, kept together because nothing but the page reads most
 /// of it. A field that is missing, from an older version, has its default.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -84,6 +143,9 @@ pub struct Preferences {
     pub audio_language: String,
     pub subtitle_language: String,
     pub subtitles_on: bool,
+    /// Also searched for subtitles named like the video; empty for none.
+    pub subtitle_folder: String,
+    pub subtitle_style: SubtitleStyle,
     pub motion: Motion,
     /// The white keycaps on top of the buttons.
     pub show_keys: bool,
@@ -100,6 +162,8 @@ impl Default for Preferences {
             audio_language: "eng".into(),
             subtitle_language: "eng".into(),
             subtitles_on: true,
+            subtitle_folder: String::new(),
+            subtitle_style: SubtitleStyle::default(),
             motion: Motion::On,
             show_keys: false,
         }

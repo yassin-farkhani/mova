@@ -59,6 +59,7 @@
     "category": "Video",
     "resources": {
       "lib/*": "lib/",
+      "fonts/*": "fonts/",
       "../static/licenses/*": "licenses/"
     },
     "windows": {

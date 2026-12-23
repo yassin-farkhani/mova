@@ -7,22 +7,24 @@
   import AppearanceSettings from "#lib/settings/AppearanceSettings.svelte";
   import EditsDialog from "#lib/settings/EditsDialog.svelte";
   import KeyDialog from "#lib/settings/KeyDialog.svelte";
-  import LanguageSettings from "#lib/settings/LanguageSettings.svelte";
   import LibrarySettings from "#lib/settings/LibrarySettings.svelte";
   import LicensesDialog from "#lib/settings/LicensesDialog.svelte";
   import PlaybackSettings from "#lib/settings/PlaybackSettings.svelte";
+  import SubtitleSettings from "#lib/settings/SubtitleSettings.svelte";
   import TmdbSettings from "#lib/settings/TmdbSettings.svelte";
   import type { SettingsDialog } from "#lib/settings/words.ts";
 
   const SECTIONS = [
     { name: "Library", icon: "add-folder" },
     { name: "Playback", icon: "play" },
-    { name: "Languages", icon: "subtitles" },
+    { name: "Subtitles", icon: "subtitles" },
     { name: "Appearance", icon: "favorites" },
     { name: "TMDB", icon: "search" },
     { name: "About", icon: "details" },
   ];
   const DIALOGS = { edits: EditsDialog, key: KeyDialog, licenses: LicensesDialog };
+
+  const CONTROLS = "button, select, input";
 
   let sections: HTMLElement;
   let panel: HTMLElement;
@@ -34,16 +36,16 @@
   let control: HTMLElement | undefined = $state.raw();
 
   const toSections = () => sections.querySelector<HTMLElement>("[aria-current]")?.focus();
-  const toPanel = () => panel.querySelector<HTMLElement>("button, select")?.focus();
+  const toPanel = () => panel.querySelector<HTMLElement>(CONTROLS)?.focus();
 
   function use() {
-    if (control instanceof HTMLSelectElement) control.showPicker();
+    if (control instanceof HTMLSelectElement || control instanceof HTMLInputElement) control.showPicker();
     else control?.click();
   }
 
   /** ↑ and ↓ without wrapping around: below the last one is the dock. */
   function step(container: HTMLElement, by: 1 | -1): boolean {
-    const stops = [...container.querySelectorAll("button, select")];
+    const stops = [...container.querySelectorAll(CONTROLS)];
     const to = stops.indexOf(document.activeElement as HTMLElement) + by;
     if (to >= stops.length) return false;
     if (to >= 0) stepFocus(container, by);
@@ -67,7 +69,7 @@
         if (inPanel) toSections();
         return true;
       case "Enter":
-        // A button would do it by itself; a select would not.
+        // A button would do it by itself; a select or a color would not.
         if (inPanel) use();
         else toPanel();
         return true;
@@ -123,8 +125,8 @@
         <LibrarySettings {onopen} />
       {:else if shown.name === "Playback"}
         <PlaybackSettings />
-      {:else if shown.name === "Languages"}
-        <LanguageSettings />
+      {:else if shown.name === "Subtitles"}
+        <SubtitleSettings />
       {:else if shown.name === "Appearance"}
         <AppearanceSettings />
       {:else if shown.name === "TMDB"}
@@ -170,6 +172,8 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    /* Long ones scroll inside. */
+    min-height: 0;
     animation: view-in 320ms var(--ease-out);
   }
   @keyframes view-in {

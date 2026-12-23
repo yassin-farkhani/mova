@@ -2,7 +2,7 @@
 //! does the work, on a thread where waiting for the disk or TMDB is fine.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -13,7 +13,7 @@ use crate::db::overrides::{self, Edit, EditedEntry, Field};
 use crate::error::{Error, Result};
 use crate::images::{self, ImageKind, Wanted, is_image_path};
 use crate::library::{self, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
-use crate::playback::{self, TrackChoice};
+use crate::playback::{self, TrackChoice, VideoSubtitles};
 use crate::review::{self, Candidate, EpisodeNumber, ReviewItem};
 use crate::scanner::enrich;
 use crate::scanner::worker::{Job, LIBRARY_CHANGED, ScanStatus, tell_page};
@@ -222,6 +222,7 @@ pub async fn open_mova_folder(app: AppHandle) -> Result<()> {
 pub struct Started {
     file: PathBuf,
     choice: TrackChoice,
+    subtitles: VideoSubtitles,
 }
 
 /// Where a video of the library is on disk, for the player, and the tracks
@@ -242,11 +243,22 @@ pub async fn start_playback(app: AppHandle, path: String, owner: String) -> Resu
         if !file.is_file() {
             return Err(Error::Invalid(format!("The file is not there now: {path}")));
         }
+        let mut subtitles = playback::video_subtitles(&conn, &path)?;
+        // Deleted, or on a disk that is not here now: the video plays without it.
+        if !subtitles
+            .file
+            .as_ref()
+            .is_none_or(|f| Path::new(f).is_file())
+        {
+            subtitles.file = None;
+            subtitles.chosen = false;
+        }
         mova.playback.begin(&conn, &path)?;
         let _ = page.emit(LIBRARY_CHANGED, ());
         Ok(Started {
             file,
             choice: playback::track_choice(&conn, &owner)?,
+            subtitles,
         })
     })
     .await
@@ -274,6 +286,19 @@ pub async fn choose_track(
 ) -> Result<()> {
     run(app, move |mova| {
         playback::choose_tracks(&mova.db(), &owner, &TrackChoice { audio, subtitle })
+    })
+    .await
+}
+
+/// The loaded file and the timing of one video, all at once.
+#[tauri::command]
+pub async fn save_video_subtitles(
+    app: AppHandle,
+    path: String,
+    subtitles: VideoSubtitles,
+) -> Result<()> {
+    run(app, move |mova| {
+        playback::save_video_subtitles(&mova.db(), &path, &subtitles)
     })
     .await
 }

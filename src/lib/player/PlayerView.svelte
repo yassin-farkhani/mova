@@ -8,16 +8,17 @@
   import Stage from "#lib/components/Stage.svelte";
   import WindowButtons from "#lib/components/WindowButtons.svelte";
   import { isFullscreen, onFullscreenChange, setFullscreen } from "#lib/api/window.ts";
+  import { notice } from "#lib/nav/notice.svelte.ts";
   import { CLOSE_MS, motionOn, press } from "#lib/motion/motion.ts";
   import { player } from "./player.svelte.ts";
-  import { pickAudio, pickSubtitle } from "./playing.svelte.ts";
+  import { loadSubtitle, pickAudio, pickSubtitle, resizeSubtitles, shiftSubtitles } from "./playing.svelte.ts";
   import { formatTime } from "./format.ts";
   import { preferences } from "#lib/settings/preferences.svelte.ts";
   import { SEEK_STEP_LONG } from "./options.ts";
   import SeekBar from "./SeekBar.svelte";
   import type { NextVideo } from "#lib/library/videos.ts";
   import TrackMenu from "./TrackMenu.svelte";
-  import { speedItems, trackItems } from "./tracks.ts";
+  import { sizeItems, speedItems, subtitleActions, timing, timingItems, trackItems, type MenuItem } from "./tracks.ts";
   import UpNext from "./UpNext.svelte";
 
   let {
@@ -40,7 +41,7 @@
   /** --duration-idle: controls and cursor hide after this long without input. */
   const IDLE_MS = 3000;
 
-  type Menu = "audio" | "subs" | "speed";
+  type Menu = "audio" | "subs" | "speed" | "timing" | "size";
   let menu: Menu | null = $state(null);
   let trackMenu: TrackMenu | undefined = $state();
   let playButton: HTMLButtonElement | undefined = $state();
@@ -54,7 +55,7 @@
 
   /** Real seconds, whatever the speed. */
   const left = $derived(Math.max(0, player.duration - player.position) / player.speed);
-  const { seekStep, autoplayNext, countdown } = $derived(preferences());
+  const { seekStep, autoplayNext, countdown, subtitleStyle } = $derived(preferences());
   /** Without autoplay the next one is only offered, once this one is over. */
   const ending = $derived(player.active && player.duration > 0 && (player.ended || (autoplayNext && left <= countdown)));
   /** The owner wants to see this one to its last picture. */
@@ -82,6 +83,17 @@
 
   const toggleFullscreen = () => setFullscreen(!fullscreen);
   const toggleMenu = (which: Menu) => (menu = menu === which ? null : which);
+  /** Timing and size open from the subtitles, and go back to them. */
+  const inSubs = $derived(menu === "subs" || menu === "timing" || menu === "size");
+  const toggleSubs = () => (menu = inSubs ? null : "subs");
+
+  function onSubtitles(id: MenuItem["id"]) {
+    if (id === "load") {
+      menu = null;
+      void loadSubtitle();
+    } else if (typeof id === "string") menu = id;
+    else pickSubtitle(id);
+  }
 
   /** A held key would restart the ripple before it is ever seen. */
   const RIPPLE_GAP_MS = 300;
@@ -142,7 +154,7 @@
         toggleMenu("audio");
         break;
       case "s":
-        toggleMenu("subs");
+        toggleSubs();
         break;
       case "n":
         if (next) onnext();
@@ -152,7 +164,8 @@
         else handled = false;
         break;
       case "Escape":
-        if (menu) menu = null;
+        if (menu === "timing" || menu === "size") menu = "subs";
+        else if (menu) menu = null;
         else if (announced) staying = true;
         else if (fullscreen) void setFullscreen(false);
         else onexit();
@@ -225,11 +238,15 @@
       <div class="pl-tracks" out:sinkAway>
         {#key menu}
           {#if menu === "audio"}
-            <TrackMenu bind:this={trackMenu} header="Audio" items={trackItems(player.tracks.audio)} onpick={(id) => id !== null && pickAudio(id)} />
+            <TrackMenu bind:this={trackMenu} header="Audio" items={trackItems(player.tracks.audio)} onpick={(id) => typeof id === "number" && pickAudio(id)} />
           {:else if menu === "subs"}
-            <TrackMenu bind:this={trackMenu} header="Subtitles" items={trackItems(player.tracks.subs, true)} onpick={pickSubtitle} />
+            <TrackMenu bind:this={trackMenu} header="Subtitles" items={[...trackItems(player.tracks.subs, true), ...subtitleActions(player.subtitleDelay, subtitleStyle.size)]} onpick={onSubtitles} />
+          {:else if menu === "timing"}
+            <TrackMenu bind:this={trackMenu} header="Subtitle timing · {timing(player.subtitleDelay)}" items={timingItems(player.subtitleDelay)} onpick={(id) => typeof id === "number" && shiftSubtitles(id)} />
+          {:else if menu === "size"}
+            <TrackMenu bind:this={trackMenu} header="Subtitle size" items={sizeItems(subtitleStyle.size)} onpick={(id) => typeof id === "number" && void resizeSubtitles(id)} />
           {:else}
-            <TrackMenu bind:this={trackMenu} header="Speed" items={speedItems(player.speed)} onpick={(id) => id !== null && void player.setSpeed(id)} />
+            <TrackMenu bind:this={trackMenu} header="Speed" items={speedItems(player.speed)} onpick={(id) => typeof id === "number" && void player.setSpeed(id)} />
           {/if}
         {/key}
       </div>
@@ -238,6 +255,8 @@
     {#if next && announced && !menu}
       <UpNext {next} left={autoplayNext ? left : undefined} share={Math.min(1, left / countdown)} onplay={onnext} onstay={() => (staying = true)} />
     {/if}
+
+    {#if notice()}<p class="notice" role="alert">{notice()}</p>{/if}
 
     <div class="pl-bar bottom">
       <div class="pl-seekrow">
@@ -295,7 +314,7 @@
           <img class="mova-gicon" src="/brand/icons/audio-tracks.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">A</span>
         </button>
-        <button class={["pl-btn", { "is-on": menu === "subs" }]} aria-label="Subtitles" aria-expanded={menu === "subs"} onclick={() => toggleMenu("subs")}>
+        <button class={["pl-btn", { "is-on": inSubs }]} aria-label="Subtitles" aria-expanded={inSubs} onclick={toggleSubs}>
           <img class="mova-gicon" src="/brand/icons/subtitles.png" width="44" height="44" alt="" draggable="false" />
           <span class="mv-tag">S</span>
         </button>
@@ -413,6 +432,23 @@
       opacity: 1;
       transform: scale(1.12);
     }
+  }
+
+  .notice {
+    position: absolute;
+    left: 50%;
+    top: 130px;
+    z-index: 3;
+    margin: 0;
+    padding: 10px 22px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--overlay);
+    color: var(--on-video);
+    font-size: 17px;
+    font-weight: 700;
+    translate: -50% 0;
+    animation: fade-in 260ms var(--ease-out);
   }
 
   /* Invisible without its animation, so it never shows when motion is off. */

@@ -89,6 +89,7 @@ pub fn run() {
             commands::start_playback,
             commands::end_playback,
             commands::choose_track,
+            commands::save_video_subtitles,
             commands::remove_from_continue,
             commands::reset_progress,
             commands::search_library,

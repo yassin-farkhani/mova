@@ -5,6 +5,36 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
+/** How subtitles look; src/lib/settings/subtitles.ts turns it into mpv options. */
+export interface SubtitleStyle {
+  font: string;
+  /** Percent of the size mpv would use. */
+  size: number;
+  bold: boolean;
+  italic: boolean;
+  /** "#rrggbb", like the other colors. */
+  color: string;
+  /** Percent, of the text and its outline. */
+  opacity: number;
+  /** Tenths of a line of a 720p picture, like the shadow and the spacing. */
+  outline: number;
+  outlineColor: string;
+  shadow: number;
+  /** Percent of opacity of the box behind the text; 0 for no box. */
+  background: number;
+  backgroundColor: string;
+  atTop: boolean;
+  /** From the edge of the picture, in percent of its height. */
+  distance: number;
+  align: "left" | "center" | "right";
+  letterSpacing: number;
+  lineSpacing: number;
+  /** Subtitles may use the black bars around the picture. */
+  blackBars: boolean;
+  /** This look also replaces the one inside .ass files. */
+  restyle: boolean;
+}
+
 export interface Preferences {
   /** Leave samples, trailers and extras out of the library. */
   skipExtras: boolean;
@@ -18,6 +48,9 @@ export interface Preferences {
   audioLanguage: string;
   subtitleLanguage: string;
   subtitlesOn: boolean;
+  /** Also searched for subtitles named like the video; empty for none. */
+  subtitleFolder: string;
+  subtitleStyle: SubtitleStyle;
   /** "system" follows Windows. */
   motion: "on" | "off" | "system";
   /** The white keycaps on top of the buttons. */
@@ -42,8 +75,7 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const setPreferences = (preferences: Preferences) => invoke<void>("set_preferences", { preferences });
 
 /** Opens the Windows folder picker; nothing if it was cancelled. */
-export const chooseFolder = (current?: string) =>
-  open({ directory: true, multiple: false, defaultPath: current, title: "Choose the Mova folder" });
+export const chooseFolder = (current?: string, title = "Choose the Mova folder") => open({ directory: true, multiple: false, defaultPath: current, title });
 
 /** Looks at a folder without changing it. Rejects if Mova cannot use it. */
 export const inspectFolder = (folder: string) => invoke<FolderCheck>("inspect_folder", { folder });

@@ -25,5 +25,7 @@ const names = new Intl.DisplayNames(["en"], { type: "language" });
 
 export const LANGUAGES = CODES.map((codes) => ({ value: codes[0], text: names.of(codes[codes.length - 1]) ?? codes[0] }));
 
+export const AS_IN_VIDEO = { value: "", text: "As in the video" };
+
 /** For mpv: every code of the language, "fre,fra,fr". */
 export const allCodes = (code: string) => (CODES.find((codes) => codes[0] === code) ?? [code]).join(",");

@@ -218,6 +218,51 @@ pub fn choose_tracks(conn: &Connection, owner: &str, choice: &TrackChoice) -> Re
     Ok(())
 }
 
+/// The subtitles of one video, on top of the tracks chosen for its movie or show.
+#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct VideoSubtitles {
+    /// Loaded by the owner, from anywhere on the PC.
+    pub file: Option<String>,
+    /// The loaded file is what shows.
+    pub chosen: bool,
+    /// Seconds later; earlier below zero.
+    pub delay: f64,
+}
+
+pub fn video_subtitles(conn: &Connection, path: &str) -> Result<VideoSubtitles> {
+    let saved = conn
+        .query_row(
+            "SELECT subtitle, chosen, delay FROM video_subtitles WHERE file_path = ?1",
+            [path],
+            |r| {
+                Ok(VideoSubtitles {
+                    file: r.get(0)?,
+                    chosen: r.get(1)?,
+                    delay: r.get(2)?,
+                })
+            },
+        )
+        .optional()?;
+    Ok(saved.unwrap_or_default())
+}
+
+pub fn save_video_subtitles(
+    conn: &Connection,
+    path: &str,
+    subtitles: &VideoSubtitles,
+) -> Result<()> {
+    if *subtitles == VideoSubtitles::default() {
+        conn.execute("DELETE FROM video_subtitles WHERE file_path = ?1", [path])?;
+        return Ok(());
+    }
+    conn.execute(
+        "INSERT INTO video_subtitles (file_path, subtitle, chosen, delay) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (file_path) DO UPDATE SET subtitle = ?2, chosen = ?3, delay = ?4",
+        (path, &subtitles.file, subtitles.chosen, subtitles.delay),
+    )?;
+    Ok(())
+}
+
 pub fn remove_from_continue(conn: &Connection, key: &str) -> Result<()> {
     conn.execute(
         "INSERT INTO continue_removed (item_key, removed_at) VALUES (?1, ?2)
@@ -359,6 +404,27 @@ mod tests {
         // It is new again, so a short look does not start it.
         watch(&conn, paths[0], HOUR, 8.0);
         assert_eq!(saved(&conn, paths[0]), None);
+    }
+
+    #[test]
+    fn a_loaded_subtitle_and_its_timing_belong_to_one_video() {
+        let conn = open_in_memory();
+        let read = |path| video_subtitles(&conn, path).unwrap();
+        assert_eq!(read("Movies/A.mkv"), VideoSubtitles::default());
+        let mine = VideoSubtitles {
+            file: Some(r"D:\Subs\a.srt".into()),
+            chosen: true,
+            delay: -0.5,
+        };
+        save_video_subtitles(&conn, "Movies/A.mkv", &mine).unwrap();
+        assert_eq!(read("Movies/A.mkv"), mine);
+        assert_eq!(read("Movies/B.mkv"), VideoSubtitles::default());
+
+        save_video_subtitles(&conn, "Movies/A.mkv", &VideoSubtitles::default()).unwrap();
+        let rows: u32 = conn
+            .query_row("SELECT count(*) FROM video_subtitles", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(rows, 0);
     }
 
     #[test]

@@ -53,7 +53,7 @@ export const currentHints = (): Hints => shown.findLast((l) => l.hints)?.hints?.
 export const currentBack = () => shown.findLast((l) => l.back)?.back?.();
 export const modalOpen = () => shown.some((l) => l.modal);
 
-const isTyping = (target: EventTarget | null) => target instanceof Element && target.closest("input, textarea") !== null;
+const isTyping = (target: EventTarget | null) => target instanceof Element && target.closest("input:not([type='color']), textarea") !== null;
 const EDITING = /^(.|Arrow.*|Home|End|Backspace|Delete)$/u;
 
 /** Offers a key to the layers from the top down, then to `base`. Returns whether it was used. */

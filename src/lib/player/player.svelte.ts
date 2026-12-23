@@ -13,10 +13,14 @@ import {
   type MpvObservableProperty,
 } from "tauri-plugin-libmpv-api";
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { resolveResource } from "@tauri-apps/api/path";
+import { notify } from "#lib/nav/notice.svelte.ts";
+import { allCodes } from "#lib/settings/languages.ts";
 import { preferences } from "#lib/settings/preferences.svelte.ts";
+import { subtitleOptions } from "#lib/settings/subtitles.ts";
 import { mpvOptions, VOLUME_STEP } from "./options.ts";
-import type { TrackChoice } from "#lib/api/playback.ts";
-import { parseTrackList, sameTrack, type TrackLists } from "./tracks.ts";
+import type { Started, TrackChoice, VideoSubtitles } from "#lib/api/playback.ts";
+import { ownFile, parseTrackList, sameTrack, type TrackLists } from "./tracks.ts";
 
 // Node properties (track-list) are only ever observed: a one-off
 // getProperty(name, "node") crashes the app with libmpv-wrapper 0.1.1
@@ -58,6 +62,8 @@ class Player {
   /** mpv could not open the file, or gave up on it. */
   failed = $state(false);
   tracks: TrackLists = $state({ audio: [], subs: [] });
+  /** Seconds the subtitles come later; earlier below zero. */
+  subtitleDelay = $state(0);
   title = $state("");
   /** Diagnostics for docs/player-proof.md. */
   hwdec = $state("");
@@ -74,12 +80,18 @@ class Player {
   #fileLoaded = false;
   /** Waits for the tracks of the file that is opening. */
   #choice: TrackChoice | undefined;
+  /** The file the owner loaded for this video. */
+  #loaded: VideoSubtitles | undefined;
+  #file = "";
 
   async start() {
     if (this.ready) return;
     const failures = await listenEvents((event) => {
       if (event.event === "end-file" && event.reason === "error") this.failed = true;
-      if (event.event === "file-loaded") this.#fileLoaded = true;
+      if (event.event === "file-loaded") {
+        this.#fileLoaded = true;
+        if (this.#loaded?.file) this.addSubtitle(this.#loaded.file, this.#loaded.chosen).catch(notify);
+      }
       this.#applyChoice();
     });
     const changes = await observeProperties(OBSERVED, ({ name, data }) => {
@@ -137,7 +149,7 @@ class Player {
     // An instance left by a page reload would skip init and never re-send its
     // current state, so start from a fresh one.
     await destroy();
-    await init({ initialOptions: mpvOptions(preferences()), observedProperties: OBSERVED });
+    await init({ initialOptions: mpvOptions(preferences(), await resolveResource("fonts")), observedProperties: OBSERVED });
     this.#timer = setInterval(() => {
       this.position = this.#rawPosition;
       if (++this.#tick % (1000 / POSITION_INTERVAL_MS) === 0) {
@@ -160,14 +172,17 @@ class Player {
   }
 
   /** Opens a file with the tracks chosen before, optionally at a saved position in seconds. */
-  async open(path: string, choice: TrackChoice, start?: number) {
+  async open({ file, choice, subtitles }: Started, start?: number) {
     // Before anything is awaited, so nothing of the last video shows with this one.
     this.failed = this.ended = this.#fileLoaded = false;
     this.tracks = { audio: [], subs: [] };
     this.#choice = choice;
+    this.#loaded = subtitles;
+    this.#file = file;
     this.position = this.#rawPosition = start ?? 0;
     await this.start();
-    const args: (string | number)[] = [path];
+    await this.setSubtitleDelay(subtitles.delay);
+    const args: (string | number)[] = [file];
     if (start && start > 0) args.push("replace", -1, `start=${start}`);
     await command("loadfile", args);
     await setProperty("pause", false);
@@ -180,9 +195,13 @@ class Player {
     this.#choice = undefined;
     const voice = spoken === null ? undefined : sameTrack(audio, spoken);
     if (voice && !voice.selected) void this.setAudio(voice.id);
-    const text = subtitle === null || subtitle === "off" ? undefined : sameTrack(subs, subtitle);
+    // Loaded for this very video, so it goes before what was chosen for the whole show.
+    if (this.#loaded?.chosen) return;
+    if (subtitle === "off") return void this.setSubtitle(null);
+    const { subtitlesOn, subtitleLanguage } = preferences();
+    const chosen = subtitle === null ? undefined : sameTrack(subs, subtitle);
+    const text = chosen ?? (subtitlesOn ? ownFile(subs, this.#file, allCodes(subtitleLanguage).split(",")) : undefined);
     if (text && !text.selected) void this.setSubtitle(text.id);
-    if (subtitle === "off") void this.setSubtitle(null);
   }
 
   togglePause = () => setProperty("pause", !this.paused);
@@ -209,6 +228,22 @@ class Player {
   // mpv refuses for aid and sid.
   setAudio = (id: number) => setProperty("aid", String(id));
   setSubtitle = (id: number | null) => setProperty("sid", id === null ? "no" : String(id));
+
+  /** Adds a file from anywhere to the tracks of this video, and shows it if asked. */
+  addSubtitle = (file: string, show: boolean) =>
+    command("sub-add", [file, show ? "cached" : "auto"]).catch(() => {
+      throw new Error("Mova cannot read these subtitles");
+    });
+
+  async setSubtitleDelay(seconds: number) {
+    this.subtitleDelay = seconds;
+    await setProperty("sub-delay", String(seconds));
+  }
+
+  /** Takes the look from the settings again, while a video plays. */
+  async restyle() {
+    for (const [name, value] of Object.entries(subtitleOptions(preferences().subtitleStyle))) await setProperty(name, value);
+  }
 
   /** Ends playback. mpv goes too: idle, it would keep its video buffers, over 1 GB after a 4K file. */
   async dispose() {

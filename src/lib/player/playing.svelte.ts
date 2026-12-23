@@ -1,17 +1,21 @@
 // What the player shows, started from any screen. The screens stay where they
 // are behind it, so leaving the player lands on the same spot.
 
-import { chooseTrack, endPlayback, startPlayback } from "#lib/api/playback.ts";
+import { chooseSubtitleFile, chooseTrack, endPlayback, saveVideoSubtitles, startPlayback, type VideoSubtitles } from "#lib/api/playback.ts";
 import { library } from "#lib/library/library.svelte.ts";
 import { sagasPlace, showsPages } from "#lib/library/places.svelte.ts";
 import { videoAfter, videoAt, type Video } from "#lib/library/videos.ts";
 import { focusContent } from "#lib/nav/layers.svelte.ts";
 import { notify } from "#lib/nav/notice.svelte.ts";
+import { preferSubtitles } from "#lib/settings/preferences.svelte.ts";
 import { player } from "./player.svelte.ts";
+import { folderOf, samePath } from "./tracks.ts";
 
 export interface Playing extends Video {
   /** Where Esc goes back to. */
   back: string;
+  /** Where it is on disk. */
+  file: string;
 }
 
 let current: Playing | undefined = $state.raw();
@@ -20,12 +24,22 @@ const next = $derived(current && videoAfter(library.all, current.path));
 export const playing = () => current;
 export const upNext = () => next;
 
+/** The loaded file and the timing of the video that plays. */
+let subtitles: VideoSubtitles = { file: null, chosen: false, delay: 0 };
+
+function keepSubtitles(change: Partial<VideoSubtitles>) {
+  if (!current) return;
+  subtitles = { ...subtitles, ...change };
+  saveVideoSubtitles(current.path, subtitles).catch(notify);
+}
+
 /** `start` is in seconds; the beginning when missing. */
 async function open(path: string, back: string, start?: number) {
   const video = videoAt(library.all, path) ?? { path, title: "", owner: path };
-  const { file, choice } = await startPlayback(path, video.owner);
-  const opening = player.open(file, choice, start);
-  current = { ...video, back };
+  const started = await startPlayback(path, video.owner);
+  const opening = player.open(started, start);
+  subtitles = started.subtitles;
+  current = { ...video, back, file: started.file };
   await opening;
 }
 
@@ -72,7 +86,45 @@ export function pickSubtitle(id: number | null) {
   const track = player.tracks.subs.find((t) => t.id === id);
   if (!current || (id !== null && !track)) return;
   void player.setSubtitle(id);
-  chooseTrack(current.owner, { subtitle: track?.key ?? "off" }).catch(notify);
+  const loaded = subtitles.file !== null && track?.file !== undefined && samePath(track.file, subtitles.file);
+  if (subtitles.chosen !== loaded) keepSubtitles({ chosen: loaded });
+  // The loaded file is only for this video, so the rest of the show keeps its choice.
+  if (!loaded) chooseTrack(current.owner, { subtitle: track?.key ?? "off" }).catch(notify);
+}
+
+/** Subtitles from anywhere on the PC, for this video from now on. The film waits meanwhile. */
+export async function loadSubtitle() {
+  if (!current) return;
+  const { path, file: video } = current;
+  const waiting = !player.paused;
+  try {
+    if (waiting) await player.togglePause();
+    const file = await chooseSubtitleFile(folderOf(subtitles.file ?? video));
+    if (file && current?.path === path) {
+      const known = player.tracks.subs.find((t) => t.file !== undefined && samePath(t.file, file));
+      if (known) pickSubtitle(known.id);
+      else {
+        await player.addSubtitle(file, true);
+        keepSubtitles({ file, chosen: true });
+      }
+    }
+  } catch (error) {
+    notify(error);
+  }
+  if (waiting && player.paused && current?.path === path) await player.togglePause();
+}
+
+/** Moves the subtitles of this video by some seconds; 0 puts them back. */
+export function shiftSubtitles(step: number) {
+  const delay = step === 0 ? 0 : Math.round((player.subtitleDelay + step) * 10) / 10;
+  void player.setSubtitleDelay(delay);
+  keepSubtitles({ delay });
+}
+
+/** For every video, as in Settings. */
+export async function resizeSubtitles(size: number) {
+  await preferSubtitles({ size });
+  await player.restyle();
 }
 
 export async function leavePlayer() {

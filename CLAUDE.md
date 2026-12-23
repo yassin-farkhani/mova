@@ -23,7 +23,7 @@ Stay within these major versions when updating, and check the docs if an API dif
 | Shell | Tauri 2 (2.13) |
 | Frontend | SvelteKit 3 + Svelte 5 + TypeScript, `@sveltejs/adapter-static` in SPA mode, Vite. Same setup as Onda (`#lib/*` import alias, config in `vite.config.js`) |
 | Styling | Plain CSS on the design tokens in `design/`. No CSS or component framework |
-| Font | Exo 2 via `@fontsource-variable/exo-2` (upright and italic, OFL). Never load fonts from the web |
+| Font | Exo 2 via `@fontsource-variable/exo-2` (upright and italic, OFL). Never load fonts from the web. libmpv cannot read those files, so `src-tauri/fonts/` has them as TTF for subtitles, made by `node scripts/subtitle-fonts.mjs` |
 | Playback | `tauri-plugin-libmpv` **pinned `=0.3.2`** + `tauri-plugin-libmpv-api` 0.3.2. DLLs `libmpv-2.dll` (LGPL build, not v3) and `libmpv-wrapper.dll` in `src-tauri/lib/`, fetched with `npx tauri-plugin-libmpv-api setup-lib`, bundled as resources, git-ignored |
 | Database | SQLite via `rusqlite` 0.44 (`bundled`), WAL, FTS5 for search, migrations with `PRAGMA user_version` |
 | TMDB | `reqwest` 0.13 with rustls, JSON via `serde` |
@@ -110,7 +110,7 @@ The owner chose these while trying the app. Do not undo them.
 
 ## Player defaults
 
-These are the defaults; decoding, seek step, autoplay, countdown and languages can be changed in Settings. Audio and subtitles in English (`alang=eng,en`, `slang=eng,en`, subtitles on). `hwdec=auto-safe` (d3d11va on the Iris Xe; the Windows graphics preference for Mova should be "Power saving"). `keep-open=yes`. External subtitles next to the file are loaded (`sub-auto=fuzzy`). A movie or episode counts as watched past 92 % or with less than 3 minutes left (the second only from 20 minutes long). The first 10 s are only a look and are not saved. The audio and subtitles the owner picks are remembered per movie and per show. At the end of an episode, "Up next" counts down 10 s and plays the next one.
+These are the defaults; decoding, seek step, autoplay, countdown and languages can be changed in Settings. Audio and subtitles in English (`alang=eng,en`, `slang=eng,en`, subtitles on). `hwdec=auto-safe` (d3d11va on the Iris Xe; the Windows graphics preference for Mova should be "Power saving"). `keep-open=yes`. External subtitles next to the file are loaded (`sub-auto=fuzzy`), and the one with the video's own name goes first, before those inside the video. Subtitles use Exo 2 at 75 % of mpv's size; their whole look is in Settings, Subtitles (`src/lib/settings/subtitles.ts`). S in the player also loads a file from anywhere and moves the timing, both kept for that one video. A movie or episode counts as watched past 92 % or with less than 3 minutes left (the second only from 20 minutes long). The first 10 s are only a look and are not saved. The audio and subtitles the owner picks are remembered per movie and per show. At the end of an episode, "Up next" counts down 10 s and plays the next one.
 
 ## Conventions
 

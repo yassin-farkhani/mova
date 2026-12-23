@@ -2,8 +2,10 @@
 
 import type { Preferences } from "#lib/api/settings.ts";
 import { allCodes } from "#lib/settings/languages.ts";
+import { subtitleOptions } from "#lib/settings/subtitles.ts";
 
-export const mpvOptions = (preferences: Preferences): Record<string, string | number | boolean> => ({
+/** `fonts` is where Exo 2 is, in a form mpv can read. */
+export const mpvOptions = (preferences: Preferences, fonts: string): Record<string, string | number | boolean> => ({
   vo: "gpu-next",
   // d3d11va on the Iris Xe; falls back to software decoding where unsafe.
   hwdec: preferences.hardwareDecoding ? "auto-safe" : "no",
@@ -16,6 +18,9 @@ export const mpvOptions = (preferences: Preferences): Record<string, string | nu
   ...(!preferences.subtitlesOn && { sid: "no" }),
   "sub-visibility": "yes",
   "sub-auto": "fuzzy",
+  ...(preferences.subtitleFolder && { "sub-file-paths": preferences.subtitleFolder }),
+  "sub-fonts-dir": fonts,
+  ...subtitleOptions(preferences.subtitleStyle),
   "hr-seek": "yes",
   // The page draws every control and handles every key and click.
   "osd-level": 0,

@@ -1,7 +1,8 @@
 // What the owner likes, for every screen that depends on it.
 
-import { setPreferences, type Preferences } from "#lib/api/settings.ts";
+import { setPreferences, type Preferences, type SubtitleStyle } from "#lib/api/settings.ts";
 import { notify } from "#lib/nav/notice.svelte.ts";
+import { OWN_STYLE } from "./subtitles.ts";
 
 /** Until Rust has answered; the same as its defaults. */
 let current: Preferences = $state.raw({
@@ -13,12 +14,16 @@ let current: Preferences = $state.raw({
   audioLanguage: "eng",
   subtitleLanguage: "eng",
   subtitlesOn: true,
+  subtitleFolder: "",
+  subtitleStyle: OWN_STYLE,
   motion: "on",
   showKeys: false,
 });
 
 export const preferences = () => current;
 export const loadPreferences = (saved: Preferences) => (current = saved);
+
+export const preferSubtitles = (change: Partial<SubtitleStyle>) => prefer({ subtitleStyle: { ...current.subtitleStyle, ...change } });
 
 export async function prefer(change: Partial<Preferences>) {
   const before = current;
