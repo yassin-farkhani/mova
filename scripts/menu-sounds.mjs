@@ -1,6 +1,6 @@
 // Makes the sounds of the menus in static/sounds, from nothing but arithmetic:
-// no recordings and no samples. Round, quiet tones in a large room, as in the
-// console menus of the early 2000s: slow starts, no clicks, little treble. Run it after changing one:
+// no recordings and no samples. Short, round pops, clean and playful, and never
+// loud: nothing starts with a click or has much treble. Run it after changing one:
 // node scripts/menu-sounds.mjs
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -21,13 +21,13 @@ const glide = (a, b, t) => a * (b / a) ** Math.min(1, Math.max(0, t));
 /** Up smoothly in `attack` seconds, then fading to about a third every `decay` seconds. */
 const bloom = (t, attack, decay) => (t < attack ? Math.sin((Math.PI / 2) * (t / attack)) ** 2 : Math.exp(-(t - attack) / decay));
 
-/** A round tone: a sine with a little of its octave, gliding from one pitch to another. */
-function tone(out, { at = 0, from, to = from, bend = 0.1, warmth = 0.12, attack = 0.02, decay, gain }) {
+/** A pop: a sine that glides from one pitch to another, with a short knock two octaves up, as wood has. */
+function pop(out, { at = 0, from, to = from, bend = 0.03, knock = 0.15, attack = 0.005, decay, gain }) {
   let phase = 0;
   for (let i = Math.round(at * RATE); i < out.length; i++) {
     const t = i / RATE - at;
     phase += (2 * Math.PI * glide(from, to, t / bend)) / RATE;
-    out[i] += gain * bloom(t, attack, decay) * (Math.sin(phase) + warmth * Math.sin(2 * phase));
+    out[i] += gain * bloom(t, attack, decay) * (Math.sin(phase) + knock * Math.exp(-t / 0.012) * Math.sin(4 * phase));
   }
 }
 
@@ -120,26 +120,24 @@ function save(name, [left, right], peak) {
 
 mkdirSync(OUT, { recursive: true });
 
-// From one thing to the next: a drop, short enough to repeat.
-const move = silence(0.36);
-tone(move, { from: 587, to: 523, bend: 0.06, attack: 0.012, decay: 0.045, gain: 1 });
-save("move", soften(room(move, { size: 0.6, wet: 0.45 }), 1800), 0.13);
+// From one thing to the next: a tap, over before the next one.
+const move = silence(0.16);
+pop(move, { from: 760, to: 620, bend: 0.025, attack: 0.004, decay: 0.018, gain: 1 });
+save("move", soften(room(move, { size: 0.3, wet: 0.12 }), 3200), 0.14);
 
-// Yes: two tones that climb, the second out of the first.
-const confirm = silence(1);
-tone(confirm, { from: 392, attack: 0.022, decay: 0.12, gain: 0.7 });
-tone(confirm, { at: 0.085, from: 587, attack: 0.03, decay: 0.19, gain: 0.75 });
-tone(confirm, { from: 196, attack: 0.03, decay: 0.16, gain: 0.35 });
-save("confirm", soften(room(confirm, { size: 0.82, wet: 0.7 }), 2000), 0.24);
+// Yes: a bubble that rises into a small bright note.
+const confirm = silence(0.5);
+pop(confirm, { from: 440, to: 660, bend: 0.04, decay: 0.03, gain: 0.8 });
+pop(confirm, { at: 0.07, from: 830, to: 880, bend: 0.02, decay: 0.075, gain: 0.8 });
+save("confirm", soften(room(confirm, { size: 0.45, wet: 0.2 }), 3400), 0.22);
 
-// Back: the same two, falling.
-const back = silence(0.9);
-tone(back, { from: 523, attack: 0.02, decay: 0.09, gain: 0.6 });
-tone(back, { at: 0.08, from: 392, to: 349, bend: 0.14, attack: 0.03, decay: 0.16, gain: 0.75 });
-save("back", soften(room(back, { size: 0.78, wet: 0.65 }), 1700), 0.2);
+// Back: the bubble again, sinking.
+const back = silence(0.4);
+pop(back, { from: 660, to: 587, bend: 0.03, decay: 0.025, gain: 0.7 });
+pop(back, { at: 0.06, from: 494, to: 392, bend: 0.05, decay: 0.05, gain: 0.85 });
+save("back", soften(room(back, { size: 0.4, wet: 0.18 }), 2800), 0.2);
 
-// To another section: a breath of air that passes, over a low tone.
+// To another section: a breath of air that passes.
 const section = silence(1);
 air(section, { path: [[0, 300], [0.22, 1100], [0.5, 380]], width: 0.9, shape: swell(0.5, 0.22), gain: 0.5 });
-tone(section, { from: 220, to: 294, bend: 0.3, attack: 0.14, decay: 0.16, gain: 0.55 });
-save("section", soften(room(section, { size: 0.8, wet: 0.65 }), 1600), 0.2);
+save("section", soften(room(section, { size: 0.8, wet: 0.65 }), 1600), 0.15);

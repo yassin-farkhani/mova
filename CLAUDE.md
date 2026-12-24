@@ -97,7 +97,7 @@ The owner chose these while trying the app. Do not undo them.
 - Corner animations play only at launch and after a video.
 - Shelves have no filters, only an order (in the M menu). There is no key for details either: they are in the M menu of Continue and of a saga.
 - "Reset progress" (M menu) forgets where a video, saga or show was left and that it was watched. It always asks first, with Keep selected.
-- Menu sounds come from `node scripts/menu-sounds.mjs`, never from recordings or samples. They are soft and quiet: slow starts, no clicks, little treble. `src/lib/sound/cues.ts` plays one per key press, and none over a video.
+- Menu sounds come from `node scripts/menu-sounds.mjs`, never from recordings or samples. They are short, round pops, and the section change is only a whoosh: quiet, no clicks, little treble. `src/lib/sound/cues.ts` plays one per key press, and none over a video.
 - No theme setting: black, light and green themes were started and the owner dropped them.
 - Background music (Settings, Appearance) is a file the owner picks. It loops in the menus and stops while a video is open or Mova is minimized. Mova ships no music and never downloads any.
 - Buttons have one sheen from edge to edge, not a lighter shape inside.
