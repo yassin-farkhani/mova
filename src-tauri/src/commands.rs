@@ -140,6 +140,17 @@ pub async fn set_preferences(app: AppHandle, preferences: Preferences) -> Result
     .await
 }
 
+/// Lets the page read the owner's background music, and nothing else around it.
+#[tauri::command]
+pub async fn open_music(app: AppHandle, file: PathBuf) -> Result<()> {
+    let scope = app.asset_protocol_scope();
+    run(app, move |_| {
+        settings::check_music(&file)?;
+        scope.allow_file(&file).map_err(|_| Error::Background)
+    })
+    .await
+}
+
 /// How much room the cached pictures take, in bytes.
 #[tauri::command]
 pub async fn image_cache_size(app: AppHandle) -> Result<u64> {

@@ -45,7 +45,7 @@ Ask before adding any dependency that is not listed here.
 - **Edits stay in Mova**: every user edit (name, year, overview, match, images, season or episode number, saga order, "not part of the show") is an override row in the database, applied on top of what the folders and TMDB say. Resetting a field deletes its override.
 - **Identity**: every item is keyed by its path relative to the Mova folder (folder for movies-in-folders, sagas, shows and seasons; file for movies and episodes), plus size and mtime for files. Overrides use the same key so they survive rescans.
 - **Data locations**: database, settings and image cache under Tauri's app data, config and cache dirs, never next to the videos. Images load through the asset protocol, scoped to the cache dir.
-- **CSP**: a strict `security.csp` (no `csp: null`): self, Tauri IPC, the asset protocol for the image cache. TMDB and GitHub are only called from Rust.
+- **CSP**: a strict `security.csp` (no `csp: null`): self, Tauri IPC, the asset protocol for the image cache and the background music. TMDB and GitHub are only called from Rust.
 
 ### Folder rules
 
@@ -97,6 +97,7 @@ The owner chose these while trying the app. Do not undo them.
 - Corner animations play only at launch and after a video.
 - Shelves have no filters, only an order (in the M menu). There is no key for details either: they are in the M menu of Continue and of a saga.
 - "Reset progress" (M menu) forgets where a video, saga or show was left and that it was watched. It always asks first, with Keep selected.
+- Background music (Settings, Appearance) is a file the owner picks. It loops in the menus and stops while a video is open or Mova is minimized. Mova ships no music and never downloads any.
 - Buttons have one sheen from edge to edge, not a lighter shape inside.
 
 ### Keys

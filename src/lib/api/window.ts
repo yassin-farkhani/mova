@@ -25,3 +25,7 @@ export const setFullscreen = (on: boolean) => appWindow().setFullscreen(on);
 /** Calls `handler` with the fullscreen state whenever the window is resized. */
 export const onFullscreenChange = (handler: (fullscreen: boolean) => void): Promise<UnlistenFn> =>
   appWindow().onResized(async () => handler(await isFullscreen()));
+
+/** Calls `handler` with the minimized state whenever the window is resized. The page is not told: it never counts as hidden. */
+export const onMinimizedChange = (handler: (minimized: boolean) => void): Promise<UnlistenFn> =>
+  appWindow().onResized(async () => handler(await appWindow().isMinimized()));

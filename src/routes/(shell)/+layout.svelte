@@ -2,6 +2,7 @@
   import { onMount, tick, type Snippet } from "svelte";
   import { goto, onNavigate } from "$app/navigation";
   import { navigating, page } from "$app/state";
+  import { onMinimizedChange } from "#lib/api/window.ts";
   import { library } from "#lib/library/library.svelte.ts";
   import { motionOn } from "#lib/motion/motion.ts";
   import { turnPage } from "#lib/motion/paging.ts";
@@ -13,6 +14,7 @@
   import { follow, isPage } from "#lib/nav/trail.svelte.ts";
   import { leavePlayer, playing, playNext, upNext } from "#lib/player/playing.svelte.ts";
   import { player } from "#lib/player/player.svelte.ts";
+  import { playMusic } from "#lib/settings/music.ts";
   import { preferences } from "#lib/settings/preferences.svelte.ts";
   import PlayerView from "#lib/player/PlayerView.svelte";
   import QuitDialog from "#lib/panels/QuitDialog.svelte";
@@ -32,6 +34,7 @@
   const OWN_TITLE = ["/review", "/settings"];
   let zoom = $state(1);
   let top = $state(0);
+  let minimized = $state(false);
 
   let screen: HTMLDivElement;
   let dock: HTMLDivElement;
@@ -40,6 +43,11 @@
   let stepped: 1 | -1 | 0 = 0;
 
   onMount(() => library.start());
+
+  onMount(() => {
+    const listening = onMinimizedChange((now) => (minimized = now));
+    return () => void listening.then((stop) => stop());
+  });
 
   const video = $derived(playing());
   const back = $derived(currentBack());
@@ -52,6 +60,12 @@
   $effect(() => {
     document.documentElement.toggleAttribute("data-keycaps", preferences().showKeys);
     document.documentElement.dataset.motion = preferences().motion;
+  });
+
+  // Music for the menus: it waits while a video is open or Mova is minimized.
+  $effect(() => {
+    const { musicFile, musicVolume } = preferences();
+    playMusic(musicFile, video || minimized ? 0 : musicVolume);
   });
 
   $effect(() => {

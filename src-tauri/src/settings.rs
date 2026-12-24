@@ -147,6 +147,10 @@ pub struct Preferences {
     pub subtitle_folder: String,
     pub subtitle_style: SubtitleStyle,
     pub motion: Motion,
+    /// Played in a loop while no video is open; empty for none.
+    pub music_file: String,
+    /// Percent; 0 for silence.
+    pub music_volume: u32,
     /// The white keycaps on top of the buttons.
     pub show_keys: bool,
 }
@@ -165,6 +169,8 @@ impl Default for Preferences {
             subtitle_folder: String::new(),
             subtitle_style: SubtitleStyle::default(),
             motion: Motion::On,
+            music_file: String::new(),
+            music_volume: 30,
             show_keys: false,
         }
     }
@@ -180,6 +186,24 @@ pub fn preferences(conn: &Connection) -> Result<Preferences> {
 pub fn set_preferences(conn: &Connection, preferences: &Preferences) -> Result<()> {
     let text = serde_json::to_string(preferences).map_err(|_| Error::Background)?;
     set(conn, PREFERENCES, &text)
+}
+
+/// What the page can play as background music.
+const MUSIC: [&str; 8] = ["mp3", "m4a", "aac", "ogg", "opus", "flac", "wav", "webm"];
+
+/// Checks that a file is there and is music, so the page cannot ask for any other.
+pub fn check_music(file: &Path) -> Result<()> {
+    let known = file
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| MUSIC.contains(&e.to_ascii_lowercase().as_str()));
+    if known && file.is_absolute() && file.is_file() {
+        return Ok(());
+    }
+    Err(Error::Invalid(format!(
+        "Mova cannot find the music file “{}”",
+        file.display()
+    )))
 }
 
 /// Checks a folder without touching it: whether `Movies` and `Shows` are there.
@@ -257,6 +281,15 @@ mod tests {
         assert!(watch_folder(&conn).unwrap());
         set_watch_folder(&conn, false).unwrap();
         assert!(!watch_folder(&conn).unwrap());
+    }
+
+    #[test]
+    fn music_is_only_an_audio_file_that_is_there() {
+        let dir = TempDir::new();
+        assert!(check_music(&dir.file("Ambience.MP3")).is_ok());
+        assert!(check_music(&dir.file("library.db")).is_err());
+        assert!(check_music(&dir.path().join("gone.mp3")).is_err());
+        assert!(check_music(Path::new("relative.mp3")).is_err());
     }
 
     #[test]

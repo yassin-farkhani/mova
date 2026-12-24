@@ -35,7 +35,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' asset: http://asset.localhost data:",
         "font-src": "'self'",
-        "media-src": "'self'",
+        "media-src": "'self' asset: http://asset.localhost",
         "connect-src": "'self' ipc: http://ipc.localhost",
         "object-src": "'none'",
         "base-uri": "'none'",

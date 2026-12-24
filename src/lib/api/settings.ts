@@ -2,7 +2,7 @@
 // towards Rust: the page can replace it, never read it. Mirrors
 // src-tauri/src/settings.rs.
 
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 
 /** How subtitles look; src/lib/settings/subtitles.ts turns it into mpv options. */
@@ -53,6 +53,10 @@ export interface Preferences {
   subtitleStyle: SubtitleStyle;
   /** "system" follows Windows. */
   motion: "on" | "off" | "system";
+  /** Played in a loop while no video is open; empty for none. */
+  musicFile: string;
+  /** Percent; 0 for silence. */
+  musicVolume: number;
   /** The white keycaps on top of the buttons. */
   showKeys: boolean;
 }
@@ -76,6 +80,16 @@ export const setPreferences = (preferences: Preferences) => invoke<void>("set_pr
 
 /** Opens the Windows folder picker; nothing if it was cancelled. */
 export const chooseFolder = (current?: string, title = "Choose the Mova folder") => open({ directory: true, multiple: false, defaultPath: current, title });
+
+/** Opens the Windows file picker for music; nothing if it was cancelled. */
+export const chooseMusic = (current?: string) =>
+  open({ multiple: false, defaultPath: current, title: "Choose the background music", filters: [{ name: "Music", extensions: ["mp3", "m4a", "aac", "ogg", "opus", "flac", "wav", "webm"] }] });
+
+/** The address of a music file, through the asset protocol. Rejects if it is not there. */
+export const openMusic = async (file: string) => {
+  await invoke<void>("open_music", { file });
+  return convertFileSrc(file);
+};
 
 /** Looks at a folder without changing it. Rejects if Mova cannot use it. */
 export const inspectFolder = (folder: string) => invoke<FolderCheck>("inspect_folder", { folder });

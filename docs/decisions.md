@@ -68,3 +68,7 @@ The name has to be the same (ignoring case, accents, punctuation and a leading a
 ## No chapter marks on the seek bar
 
 The mockups show a mark where each chapter starts. Some films have around sixty, which reads as noise over the picture, so the bar stays clean.
+
+## Background music is the owner's own file
+
+Mova ships no music, so nothing with someone else's rights ends up in the repo or the installer. The owner picks a file, Mova keeps only its path, and Rust opens that one file to the page after checking that it is there and is audio. The page plays it with a plain audio element, because libmpv is busy with the videos and a second instance would be a lot for a loop.

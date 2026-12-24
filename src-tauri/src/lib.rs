@@ -71,6 +71,7 @@ pub fn run() {
             commands::set_mova_folder,
             commands::set_watch_folder,
             commands::set_preferences,
+            commands::open_music,
             commands::image_cache_size,
             commands::renew_images,
             commands::set_tmdb_key,

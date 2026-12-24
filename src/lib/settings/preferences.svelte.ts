@@ -17,6 +17,8 @@ let current: Preferences = $state.raw({
   subtitleFolder: "",
   subtitleStyle: OWN_STYLE,
   motion: "on",
+  musicFile: "",
+  musicVolume: 30,
   showKeys: false,
 });
 
