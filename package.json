@@ -1,6 +1,6 @@
 {
   "name": "mova",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A personal movie and show library for Windows",
   "type": "module",
   "scripts": {
