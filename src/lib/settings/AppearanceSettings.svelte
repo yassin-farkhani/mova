@@ -1,5 +1,6 @@
 <script lang="ts">
   import { chooseMusic } from "#lib/api/settings.ts";
+  import { cue } from "#lib/sound/cues.ts";
   import { notify } from "#lib/nav/notice.svelte.ts";
   import Pick from "./Pick.svelte";
   import { prefer, preferences } from "./preferences.svelte.ts";
@@ -27,6 +28,16 @@
 
 <Pick title="Animations" text="The waves, the bubbles and how screens move" value={preferences().motion} options={MOTION} onpick={(motion) => void prefer({ motion })} />
 <Toggle title="Shortcut keys on buttons" text="Show the small white keys on top of the buttons, here and in the player. The keys work either way" on={preferences().showKeys} onchange={(showKeys) => void prefer({ showKeys })} />
+<Pick
+  title="Menu sounds"
+  text="When you move, open something or go back. Never over a video"
+  value={preferences().soundVolume}
+  options={VOLUMES}
+  onpick={(soundVolume) => {
+    void prefer({ soundVolume });
+    cue("confirm");
+  }}
+/>
 <Row title="Background music" text={music || "A music file of yours, in a loop. It stops while you watch something"}>
   {#if music}<button class="mova-btn mova-ring" onclick={() => void prefer({ musicFile: "" })}>Remove</button>{/if}
   <button class="mova-btn mova-ring" onclick={changeMusic}>{music ? "Change" : "Choose"}</button>

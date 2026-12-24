@@ -151,6 +151,8 @@ pub struct Preferences {
     pub music_file: String,
     /// Percent; 0 for silence.
     pub music_volume: u32,
+    /// Of the sounds of the menus, in percent; 0 for none.
+    pub sound_volume: u32,
     /// The white keycaps on top of the buttons.
     pub show_keys: bool,
 }
@@ -171,6 +173,7 @@ impl Default for Preferences {
             motion: Motion::On,
             music_file: String::new(),
             music_volume: 30,
+            sound_volume: 30,
             show_keys: false,
         }
     }

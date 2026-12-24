@@ -57,6 +57,8 @@ export interface Preferences {
   musicFile: string;
   /** Percent; 0 for silence. */
   musicVolume: number;
+  /** Of the sounds of the menus, in percent; 0 for none. */
+  soundVolume: number;
   /** The white keycaps on top of the buttons. */
   showKeys: boolean;
 }

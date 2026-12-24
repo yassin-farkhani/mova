@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from "svelte";
-  import { goto, onNavigate } from "$app/navigation";
+  import { beforeNavigate, goto, onNavigate } from "$app/navigation";
   import { navigating, page } from "$app/state";
   import { onMinimizedChange } from "#lib/api/window.ts";
   import { library } from "#lib/library/library.svelte.ts";
@@ -14,8 +14,9 @@
   import { follow, isPage } from "#lib/nav/trail.svelte.ts";
   import { leavePlayer, playing, playNext, upNext } from "#lib/player/playing.svelte.ts";
   import { player } from "#lib/player/player.svelte.ts";
-  import { playMusic } from "#lib/settings/music.ts";
   import { preferences } from "#lib/settings/preferences.svelte.ts";
+  import { cue, setCueVolume } from "#lib/sound/cues.ts";
+  import { playMusic } from "#lib/sound/music.ts";
   import PlayerView from "#lib/player/PlayerView.svelte";
   import QuitDialog from "#lib/panels/QuitDialog.svelte";
   import BackEdge from "#lib/components/BackEdge.svelte";
@@ -67,6 +68,8 @@
     const { musicFile, musicVolume } = preferences();
     playMusic(musicFile, video || minimized ? 0 : musicVolume);
   });
+
+  $effect(() => setCueVolume(preferences().soundVolume));
 
   $effect(() => {
     if (!player.failed) return;
@@ -127,8 +130,33 @@
     if (video) return;
     // In the dock its own arrows come first; elsewhere the screen's do.
     const inDock = event.target instanceof Node && dock.contains(event.target);
-    if ((inDock && dockKey(event)) || routeKey(event, (e) => shellKey(e) || dockKey(e))) event.preventDefault();
+    const focused = document.activeElement;
+    if (!((inDock && dockKey(event)) || routeKey(event, (e) => shellKey(e) || dockKey(e)))) return;
+    event.preventDefault();
+    if (event.key === "Escape") cue("back");
+    else if (!event.key.startsWith("Arrow")) {
+      // Ctrl+Tab changes the section, which has a sound of its own.
+      if (event.key !== "Tab") cue("confirm");
+    } else {
+      // Once the selection has moved, if it has: at the end of a row nothing does.
+      setTimeout(() => document.activeElement !== focused && cue("move"));
+    }
   }
+
+  /** Before the click does its work, while the page still shows what was clicked. */
+  function onClick(event: MouseEvent) {
+    if (video || !(event.target instanceof Element)) return;
+    const control = event.target.closest("button, a, select");
+    if (!control || control.matches(".mova-winbtn, .mv-dock__btn")) return;
+    if (control.querySelector(".mv-k")?.textContent === "Esc") cue("back");
+    // A tile that is not the selected one is only selected.
+    else cue(control.matches(".tile:not([aria-current])") ? "move" : "confirm");
+  }
+
+  beforeNavigate(({ from, to }) => {
+    const [there, here] = [to, from].map((side) => sectionIndex(side?.url.pathname ?? ""));
+    if (there !== here) cue("section");
+  });
 
   // The old section leaves to one side and the new one enters from the other.
   onNavigate(async (navigation) => {
@@ -155,7 +183,7 @@
   });
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydown={onKeydown} onclickcapture={onClick} />
 
 <div class={["mova-root app", { behind: video }]} inert={video !== undefined}>
   <World />

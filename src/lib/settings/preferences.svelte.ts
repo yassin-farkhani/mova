@@ -19,6 +19,7 @@ let current: Preferences = $state.raw({
   motion: "on",
   musicFile: "",
   musicVolume: 30,
+  soundVolume: 30,
   showKeys: false,
 });
 

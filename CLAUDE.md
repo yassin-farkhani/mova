@@ -80,7 +80,7 @@ The look comes from `design/`. Read `design/README.md` and `design/components/*.
 - Logo: `design/brand/logo/`. The app icon is generated from `mova-mark.png` with `npx tauri icon`. The wordmark is an image, never typed text.
 - **Stage**: every screen is laid out on a 1920 × 1080 stage, scaled uniformly to fit the window (CSS `zoom` on the stage), centered, with the ambient background filling the rest. Window chrome (title, top pills, corner hints, dock) is pinned to the window's edges with the stage's `--bleed-x` and `--bleed-y`, so it stays in place at any window shape. The window starts maximized; minimum 1280 × 720. Custom title bar as in Onda (`decorations: false`, window buttons in the top-right pill).
 - Motion follows `design/motion.md`; the reference is `design/motion-lab/`.
-- `<html data-theme="dark">` is the only theme for now (light comes later). Motion follows `data-motion="on|off|system"`: on by default, whatever Windows says; "system" follows Windows' animation setting.
+- One theme, `<html data-theme="dark">`. Motion follows `data-motion="on|off|system"`: on by default, whatever Windows says; "system" follows Windows' animation setting.
 - Accessibility: 4.5:1 text contrast, visible focus (the violet selection frame is the focus ring), native `<button>`/`<input>`, `aria-label` on icon-only buttons. Everything works with the mouse too: hovering a movie or show tile only highlights it, a click selects it and a click on the selected tile opens it; in menus and the dock, hover selects and click activates. The wheel scrolls shelves.
 - UI copy in English, sentence case.
 
@@ -97,6 +97,8 @@ The owner chose these while trying the app. Do not undo them.
 - Corner animations play only at launch and after a video.
 - Shelves have no filters, only an order (in the M menu). There is no key for details either: they are in the M menu of Continue and of a saga.
 - "Reset progress" (M menu) forgets where a video, saga or show was left and that it was watched. It always asks first, with Keep selected.
+- Menu sounds come from `node scripts/menu-sounds.mjs`, never from recordings or samples. They are soft and quiet: slow starts, no clicks, little treble. `src/lib/sound/cues.ts` plays one per key press, and none over a video.
+- No theme setting: black, light and green themes were started and the owner dropped them.
 - Background music (Settings, Appearance) is a file the owner picks. It loops in the menus and stops while a video is open or Mova is minimized. Mova ships no music and never downloads any.
 - Buttons have one sheen from edge to edge, not a lighter shape inside.
 
@@ -166,4 +168,4 @@ Ask before each release. The update check in Mova only sees published GitHub rel
 
 Mova was built in four phases; their prompts are kept in `docs/phase-*-prompt.md` as a record, not as instructions. The reasons for the main choices are in `docs/decisions.md`: add to it when a choice changes.
 
-Later, only when the owner asks: light theme, Windows media controls, an intro-skip marker.
+Later, only when the owner asks: Windows media controls, an intro-skip marker.
