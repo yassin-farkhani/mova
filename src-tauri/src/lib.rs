@@ -44,6 +44,10 @@ pub fn run() {
         .setup(|app| {
             let (jobs, inbox) = std::sync::mpsc::channel();
             let mova = state::Mova::new(app.handle(), jobs)?;
+            // The scope in the config misses folders that did not exist when Mova started.
+            let scope = app.asset_protocol_scope();
+            scope.allow_directory(&mova.image_folders.cache, true)?;
+            scope.allow_directory(&mova.image_folders.own, true)?;
             let conn = db::open(&mova.db_path)?;
             // What changed while Mova was closed.
             mova.send(Job::ScanAll)?;
