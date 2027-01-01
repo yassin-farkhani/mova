@@ -29,7 +29,7 @@
   /* Player */
   --duration-player-in: 360ms;
   --duration-swap: 360ms;
-  --duration-ripple: 600ms;
+  --duration-ripple: 800ms;
 }
 
 /* Things that appear in place: badges, counts, the current filter. */

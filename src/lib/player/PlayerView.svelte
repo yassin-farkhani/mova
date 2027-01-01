@@ -4,6 +4,7 @@
   // use backdrop-filter: the WebView cannot see the video below it.
   import { onMount } from "svelte";
   import { cubicIn } from "svelte/easing";
+  import { fade } from "svelte/transition";
   import Icon from "#lib/components/Icon.svelte";
   import Stage from "#lib/components/Stage.svelte";
   import WindowButtons from "#lib/components/WindowButtons.svelte";
@@ -97,15 +98,27 @@
 
   /** A held key would restart the ripple before it is ever seen. */
   const RIPPLE_GAP_MS = 300;
+  /** --duration-ripple */
+  const RIPPLE_MS = 800;
+  /** Presses this close to each other add up: three of 10 s show 30 s. */
+  const TOGETHER_MS = 900;
   let ripple = $state({ count: 0, seconds: 0 });
+  let rippling = $state(false);
+  let rippleTimer: ReturnType<typeof setTimeout> | undefined;
   let rippledAt = 0;
+  let soughtAt = -Infinity;
 
   function seek(seconds: number) {
     void player.seekBy(seconds);
     const now = performance.now();
-    if (Math.sign(seconds) === Math.sign(ripple.seconds) && now - rippledAt < RIPPLE_GAP_MS) return;
-    rippledAt = now;
-    ripple = { count: ripple.count + 1, seconds };
+    const more = now - soughtAt < TOGETHER_MS && Math.sign(seconds) === Math.sign(ripple.seconds);
+    const again = !more || now - rippledAt >= RIPPLE_GAP_MS;
+    soughtAt = now;
+    if (again) rippledAt = now;
+    ripple = { count: ripple.count + (again ? 1 : 0), seconds: more ? ripple.seconds + seconds : seconds };
+    rippling = true;
+    clearTimeout(rippleTimer);
+    rippleTimer = setTimeout(() => (rippling = false), RIPPLE_MS);
   }
 
   /** The menu closes in one piece, without the stagger it opened with. */
@@ -115,8 +128,11 @@
     css: (t: number) => `opacity: ${t}; transform: translateY(${(1 - t) * 24}px) scale(${0.94 + t * 0.06})`,
   });
 
+  /** These show what they change by themselves, without the controls over the picture. */
+  const QUIET_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "m", "M"];
+
   function onKeydown(event: KeyboardEvent) {
-    wake();
+    if (!QUIET_KEYS.includes(event.key)) wake();
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     let handled = true;
@@ -189,6 +205,7 @@
     return () => {
       clearTimeout(idleTimer);
       clearTimeout(volumeTimer);
+      clearTimeout(rippleTimer);
       void unlisten.then((f) => f());
       // Leaving the player never leaves the window fullscreen.
       void setFullscreen(false);
@@ -226,8 +243,16 @@
 
     {#if !fullscreen}<div class="pl-win top"><WindowButtons /></div>{/if}
 
+    {#if volumeShown && !visible}
+      <div class="sound" role="status" transition:fade={{ duration: motionOn() ? 160 : 0 }}>
+        <img class="mova-gicon" src={player.muted ? "/brand/icons/mute.png" : "/brand/icons/volume.png"} width="40" height="40" alt="" draggable="false" />
+        <span class="mova-meter"><span style:width="{player.muted ? 0 : player.volume}%"></span></span>
+        <b>{player.muted ? "Muted" : `${Math.round(player.volume)}%`}</b>
+      </div>
+    {/if}
+
     {#key ripple.count}
-      {#if ripple.count > 0}
+      {#if rippling}
         <div class={["ripple", { ahead: ripple.seconds > 0 }]} aria-hidden="true">
           {ripple.seconds > 0 ? "+" : "−"}{Math.abs(ripple.seconds)} s
         </div>
@@ -451,7 +476,37 @@
     animation: fade-in 260ms var(--ease-out);
   }
 
-  /* Invisible without its animation, so it never shows when motion is off. */
+  /* The volume by itself, while the controls are hidden. Away from the subtitles. */
+  .sound {
+    position: absolute;
+    left: 50%;
+    top: 64px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 22px 10px 16px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--overlay);
+    color: var(--on-video);
+    font-size: 18px;
+    line-height: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+  .sound .mova-meter {
+    width: 260px;
+    height: 9px;
+  }
+  .sound b {
+    min-width: 62px;
+    text-align: right;
+  }
+
+  /* It leaves the page with its timer, so it also shows when motion is off. */
   .ripple {
     position: absolute;
     left: 240px;
@@ -468,9 +523,10 @@
     color: var(--on-video);
     font-size: 26px;
     font-weight: 800;
-    opacity: 0;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
     pointer-events: none;
-    animation: ripple var(--duration-ripple) var(--ease-out);
+    animation: ripple var(--duration-ripple) var(--ease-out) forwards;
   }
   .ripple.ahead {
     left: auto;
@@ -478,13 +534,16 @@
   }
   @keyframes ripple {
     0% {
+      opacity: 0;
       transform: scale(0.6);
     }
-    25% {
+    25%,
+    60% {
       opacity: 1;
       transform: scale(1);
     }
     100% {
+      opacity: 0;
       transform: scale(1.25);
     }
   }
