@@ -101,11 +101,11 @@ impl Tmdb {
         let year = year.map(|y| y.to_string());
         let mut query = vec![("query", name)];
         if let Some(year) = &year {
-            let field = match kind {
-                TitleKind::Movie => "year",
-                TitleKind::Tv => "first_air_date_year",
-            };
-            query.push((field, year));
+            match kind {
+                TitleKind::Movie => query.push(("year", year)),
+                TitleKind::Tv => query.push(("first_air_date_year", year)),
+                TitleKind::Collection => {}
+            }
         }
         let page: SearchPage = self.get(&format!("/search/{}", kind.as_str()), &query)?;
         Ok(page.results)

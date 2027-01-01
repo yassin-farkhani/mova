@@ -101,6 +101,7 @@ pub fn run() {
             commands::search_tmdb,
             commands::title_images,
             commands::cache_images,
+            commands::keep_picture,
             commands::assign_season,
             commands::set_excluded,
             commands::number_episodes,

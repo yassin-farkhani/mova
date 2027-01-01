@@ -53,6 +53,12 @@
 
   const allEpisodes: Episode[] = show ? [...show.seasons.flatMap((s) => s.episodes), ...show.excluded] : [];
   const field = (key: string, name: Field, sourced: Sourced<string | number | null>): Omit<Draftable, "draft"> => ({ key, field: name, sourced });
+  /** With the description of the saga just chosen on TMDB, before it is saved. */
+  const overview: Sourced<string | null> = $derived.by(() => {
+    if (!saga || match === undefined) return entry.overview;
+    const original = { value: match?.overview ?? null, source: match ? "tmdb" : "folder" } as const;
+    return entry.overview.source === "edited" ? { ...entry.overview, original } : original;
+  });
   const all = [
     field(entry.key, "name", entry.title),
     // A saga has no year of its own: it starts with its first movie.
@@ -61,7 +67,7 @@
     ...(show?.seasons ?? []).flatMap((s) => s.keys.slice(0, 1).map((key) => field(key, "name", s.title))),
     ...allEpisodes.flatMap((e) => [field(e.key, "number", episodeNumber(e)), field(e.key, "name", e.title), field(e.key, "overview", e.overview)]),
   ];
-  const fields: Draftable[] = $derived(all.map((f) => ({ ...f, draft: draftOf(f.key, f.field) })));
+  const fields: Draftable[] = $derived(all.map((f) => ({ ...f, sourced: f.field === "overview" && f.key === entry.key ? overview : f.sourced, draft: draftOf(f.key, f.field) })));
 
   const placeNow = (item: Placed) => (places.has(item.key) ? (places.get(item.key) ?? null) : placeOf(item));
   const wasOut = (episode: Episode) => show?.excluded.includes(episode) ?? false;
@@ -77,6 +83,8 @@
   const edits = $derived([
     ...toEdits(fields),
     ...pictureEdits(),
+    // A saga is matched like any other edit; movies and shows have the review queue.
+    ...(saga && match !== undefined && (match?.tmdbId ?? null) !== entry.tmdbId ? [{ key: entry.key, field: "collection", value: match ? String(match.tmdbId) : null } as const] : []),
     ...(show?.placed ?? []).flatMap((item) => placeEdits(item, placeNow(item))),
     ...allEpisodes.filter((e) => isOut(e) !== wasOut(e)).map((e): Edit => ({ key: e.key, field: "excluded", value: isOut(e) ? "1" : null })),
     ...(saga && order ? orderEdits(saga.movies, saga.customOrder, order) : []),
@@ -104,9 +112,11 @@
     busy = true;
     error = "";
     try {
-      if (match) await pickMatch(entry.key, match.tmdbId);
-      else if (match === null) await keepFolderName(entry.key);
-      match = undefined;
+      if (!saga) {
+        if (match) await pickMatch(entry.key, match.tmdbId);
+        else if (match === null) await keepFolderName(entry.key);
+        match = undefined;
+      }
       if (edits.length > 0) await saveEdits(entry.key, edits);
       onclose();
     } catch (reason) {
@@ -124,6 +134,10 @@
   const originalYear = entry.year.original?.value ?? entry.year.value;
   const named = (title: string, year: number | null) => (year ? `${title} (${year})` : title);
   const matched = $derived.by(() => {
+    if (saga) {
+      if (match !== undefined) return match?.title ?? "None";
+      return saga.collection ?? (entry.tmdbId === null ? "None" : "Loading from TMDB…");
+    }
     if (match) return `${named(match.title, match.year)} · TMDB`;
     if (match === null || (entry.tmdbId === null && entry.matchState === "none")) return "Not on TMDB";
     if (entry.tmdbId !== null) return `${named(originalTitle, originalYear)} · TMDB`;
@@ -131,12 +145,14 @@
   });
   const matchedFrom = $derived.by(() => {
     if (match !== undefined) return "Applied when you save";
+    if (saga) return entry.tmdbId === null ? "Look for a description and pictures of the whole saga" : "Its description and pictures";
     if (entry.tmdbId === null) return "It keeps the name of its folder";
     if (!show) return entry.matchState === "confirmed" ? "Chosen by you" : "Found by its name and year";
     const listed = show.tmdbSeasons.filter((s) => s.number > 0).reduce((sum, s) => sum + s.episodes, 0);
     const here = show.seasons.filter((s) => s.number !== null && s.number > 0).reduce((sum, s) => sum + s.episodes.length, 0);
     return `${plural(listed, "episode")} on TMDB · ${here} found`;
   });
+  const isMatched = $derived(match === undefined ? entry.tmdbId !== null : match !== null);
   function useMatch(candidate: Candidate | null) {
     match = candidate;
     void open("main");
@@ -195,7 +211,7 @@
       { key: "Tab", text: "Next field", run: () => stepFocus(body, 1) },
     ],
   });
-  const VIEW_TITLES = { main: "", match: "Matched to", pictures: "Poster and backdrop", overview: "Overview", episodes: "Episodes" };
+  const VIEW_TITLES = { main: "", match: saga ? "Saga on TMDB" : "Matched to", pictures: "Poster and backdrop", overview: "Overview", episodes: "Episodes" };
 </script>
 
 <Overlay {hints} {onkey} {onclose}>
@@ -220,22 +236,25 @@
             {#if !saga}
               <EditField label="Year" kind="year" empty="Unknown" sourced={entry.year} draft={draftOf(entry.key, "year")} ondraft={draft(entry.key, "year")} />
               <div data-view="match"><FieldRow label="Matched to" value={matched} from={matchedFrom} onaction={() => open("match")} /></div>
+            {:else}
+              <div data-view="match">
+                <FieldRow label="Saga on TMDB" value={matched} from={matchedFrom} edited={isMatched} action={isMatched ? "Change" : "Search"} onaction={() => open("match")} onreset={() => (match = null)} />
+              </div>
             {/if}
             <div data-view="pictures">
               <FieldRow
                 label="Poster and backdrop"
-                value={artEdited ? "Chosen by you" : saga ? "From its first movie" : entry.poster || entry.backdrop ? "From TMDB" : "None"}
-                from={match !== undefined ? "Save the new match first" : "Cached for offline use"}
+                value={artEdited ? "Chosen by you" : isMatched ? "From TMDB" : saga ? "From its first movie" : "None"}
+                from="From TMDB or from this PC"
                 edited={artEdited}
                 action="Choose"
-                disabled={match !== undefined || (!saga && entry.tmdbId === null)}
                 onaction={() => open("pictures")}
                 onreset={() => (pictures = null)}
               />
             </div>
             {#if kind !== "movie"}
               <div class="brief" data-view="overview">
-                <EditField label="Overview" sourced={entry.overview} empty={saga ? "That of its first movie" : undefined} draft={draftOf(entry.key, "overview")} ondraft={draft(entry.key, "overview")} onopen={() => open("overview")} />
+                <EditField label="Overview" sourced={overview} empty={saga ? "That of its first movie" : undefined} draft={draftOf(entry.key, "overview")} ondraft={draft(entry.key, "overview")} onopen={() => open("overview")} />
               </div>
             {/if}
           </div>
@@ -282,11 +301,11 @@
         </div>
       {:else if view === "pictures"}
         <div class="wide">
-          <PicturePicker {entry} chosen={pictures ?? {}} onchoose={(name, path) => (pictures = { ...pictures, [name]: path })} />
+          <PicturePicker {entry} tmdbId={match === undefined ? undefined : (match?.tmdbId ?? (saga ? undefined : null))} chosen={pictures ?? {}} onchoose={(name, path) => (pictures = { ...pictures, [name]: path })} />
         </div>
       {:else if view === "overview"}
         <div class="wide">
-          <EditField label="Overview" kind="long" sourced={entry.overview} draft={draftOf(entry.key, "overview")} ondraft={draft(entry.key, "overview")} />
+          <EditField label="Overview" kind="long" sourced={overview} draft={draftOf(entry.key, "overview")} ondraft={draft(entry.key, "overview")} />
         </div>
       {:else if show && season}
         <EpisodesEditor
@@ -308,8 +327,8 @@
         {/if}
         <p role="alert">{error}</p>
         {#if view === "match"}
-          <button class="mova-btn mova-ring" onclick={() => useMatch(null)}>Not on TMDB: keep the folder name</button>
-          <button class="mova-btn mova-btn--primary mova-ring" disabled={!found} onclick={() => found && useMatch(found)}><Icon name="check" />Use this match</button>
+          <button class="mova-btn mova-ring" onclick={() => useMatch(null)}>{saga ? "Use none" : "Not on TMDB: keep the folder name"}</button>
+          <button class="mova-btn mova-btn--primary mova-ring" disabled={!found} onclick={() => found && useMatch(found)}><Icon name="check" />Use this {saga ? "saga" : "match"}</button>
         {:else}
           <button class="mova-btn mova-ring" onclick={onclose}>Cancel</button>
           <button class="mova-btn mova-btn--primary mova-ring" disabled={busy} onclick={save}><Icon name="check" />Save</button>

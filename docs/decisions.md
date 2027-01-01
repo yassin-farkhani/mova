@@ -76,3 +76,11 @@ Mova ships no music, so nothing with someone else's rights ends up in the repo o
 ## Menu sounds made by a script
 
 `scripts/menu-sounds.mjs` computes the sounds with nothing but Node: sine tones, filtered noise and a small reverb. Anyone can read how they are made, and there are no samples whose license would have to be checked.
+
+## A saga borrows from a collection, but keeps its name
+
+TMDB has collections, with an overview and pictures of a saga as a whole. The owner picks one by hand, since a folder with several movies is often not exactly one of them. The name stays that of the folder: on TMDB they are all called "The … Collection".
+
+## Own pictures go through the page
+
+The page reads the picture the owner picks, turns and cuts it, and hands Rust a small JPEG. WebView2 already reads WebP, AVIF and the rest, so Mova needs no more image formats in Rust, and no command opens a file by a path the page gives it. Rust still checks that what it gets is an image.

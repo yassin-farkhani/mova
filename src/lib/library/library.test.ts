@@ -41,7 +41,7 @@ function movie(title: string, year: number | null = 2012, more: Partial<Movie> =
   };
 }
 const single = (...args: Parameters<typeof movie>): MovieEntry => ({ kind: "movie", ...movie(...args) });
-const saga = (title: string, movies: Movie[]): MovieEntry & { kind: "saga" } => ({ ...movie(title, movies[0].year.value), kind: "saga", movies, customOrder: false });
+const saga = (title: string, movies: Movie[]): MovieEntry & { kind: "saga" } => ({ ...movie(title, movies[0].year.value), kind: "saga", movies, collection: null, customOrder: false });
 
 function show(title: string, seasons: (Progress | null)[][]): Show {
   const episode = (progress: Progress | null, number: number): Episode => ({

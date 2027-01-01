@@ -2,14 +2,15 @@
 //! details, with the owner's edits on top.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
+use std::path::PathBuf;
 
 use rusqlite::{Connection, Row};
 use serde::Serialize;
 
 use crate::db::overrides::{Field, Overrides};
 use crate::error::{Error, Result};
-use crate::images::{ImageKind, Wanted};
+use crate::images::{ImageFolders, ImageKind, Wanted, is_image_path, own_name};
+use crate::tmdb::model::TitleKind;
 
 /// Where a shown value comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -183,6 +184,8 @@ pub struct Saga {
     #[serde(flatten)]
     pub info: Info,
     pub movies: Vec<Movie>,
+    /// The collection of TMDB the owner chose, by its name there.
+    pub collection: Option<String>,
     /// The owner put them in order; otherwise they go by year.
     pub custom_order: bool,
 }
@@ -328,6 +331,20 @@ pub struct Item {
     pub added_at: i64,
 }
 
+impl Item {
+    /// What it is on TMDB.
+    pub fn title_kind(&self) -> TitleKind {
+        match self.kind {
+            Kind::Show => TitleKind::Tv,
+            Kind::Saga => TitleKind::Collection,
+            _ => TitleKind::Movie,
+        }
+    }
+}
+
+/// A poster and a backdrop, as an edit calls them.
+pub type Art = (Option<String>, Option<String>);
+
 pub struct Match {
     pub tmdb_id: Option<i64>,
     pub state: MatchState,
@@ -369,10 +386,11 @@ pub struct Snapshot {
     files: HashMap<String, VideoFile>,
     pub overrides: Overrides,
     matches: HashMap<String, Match>,
-    titles: HashMap<(bool, i64), Title>,
+    titles: HashMap<(TitleKind, i64), Title>,
     seasons: HashMap<i64, BTreeMap<i32, TmdbSeason>>,
     episodes: HashMap<(i64, i32, i32), TmdbEpisode>,
     images: HashMap<(String, String), String>,
+    own_pictures: PathBuf,
     /// Off Continue, and since when.
     removed: HashMap<String, i64>,
 }
@@ -404,7 +422,7 @@ fn rows<T>(
 }
 
 impl Snapshot {
-    pub fn load(conn: &Connection, image_dir: &Path) -> Result<Self> {
+    pub fn load(conn: &Connection, folders: &ImageFolders) -> Result<Self> {
         // One read transaction, so a scan writing meanwhile cannot mix two states.
         let tx = conn.unchecked_transaction()?;
         let conn = &*tx;
@@ -473,7 +491,7 @@ impl Snapshot {
 
         let titles = rows(
             conn,
-            "SELECT kind = 'tv', id, title, original_title, year, end_year, overview, runtime,
+            "SELECT kind, id, title, original_title, year, end_year, overview, runtime,
                     genres, rating, poster_path, backdrop_path
              FROM tmdb_titles",
             |r| {
@@ -490,7 +508,8 @@ impl Snapshot {
                     poster_path: r.get(10)?,
                     backdrop_path: r.get(11)?,
                 };
-                Ok(((r.get(0)?, r.get(1)?), title))
+                let kind = TitleKind::parse(r.get_ref(0)?.as_str()?);
+                Ok(((kind, r.get(1)?), title))
             },
         )?;
 
@@ -527,7 +546,7 @@ impl Snapshot {
 
         let images = rows(conn, "SELECT tmdb_path, kind, file FROM images", |r| {
             let file: String = r.get(2)?;
-            let path = image_dir.join(file).to_string_lossy().into_owned();
+            let path = folders.cache.join(file).to_string_lossy().into_owned();
             Ok(((r.get(0)?, r.get(1)?), path))
         })?;
 
@@ -547,6 +566,7 @@ impl Snapshot {
             seasons,
             episodes: episodes.into_iter().collect(),
             images: images.into_iter().collect(),
+            own_pictures: folders.own.clone(),
             removed: removed.into_iter().collect(),
             items,
         })
@@ -566,16 +586,23 @@ impl Snapshot {
         self.items.iter().filter(|i| i.parent.is_none())
     }
 
-    /// The match of a movie or show. A saga has none, but a folder that grew from
-    /// one video to several can still have the row it had as a movie.
+    /// The match of a movie or show. A saga has none (see `tmdb_id`), but a folder
+    /// that grew from one video to several can still have the row it had as a movie.
     pub fn match_of(&self, item: &Item) -> Option<&Match> {
         matches!(item.kind, Kind::Movie | Kind::Show)
             .then(|| self.matches.get(&item.key))
             .flatten()
     }
 
-    /// The TMDB id in use: only for matches applied or confirmed.
+    /// The TMDB id in use: only for matches applied or confirmed. For a saga, that
+    /// of the collection the owner chose.
     pub fn tmdb_id(&self, item: &Item) -> Option<i64> {
+        if item.kind == Kind::Saga {
+            return self
+                .overrides
+                .number(&item.key, Field::Collection)
+                .map(i64::from);
+        }
         self.match_of(item)?.tmdb_id
     }
 
@@ -611,7 +638,8 @@ impl Snapshot {
     pub fn wanted_images(&self, entry: &str) -> Vec<Wanted> {
         let mut wanted = Vec::new();
         let mut want = |kind, path: Option<&str>| {
-            if let Some(path) = path {
+            // The owner's own pictures are here already.
+            if let Some(path) = path.filter(|path| is_image_path(path)) {
                 wanted.push(Wanted {
                     kind,
                     tmdb_path: path.to_owned(),
@@ -651,10 +679,15 @@ impl Snapshot {
         wanted
     }
 
-    /// Where a cached image is, if it has been downloaded.
-    pub fn image(&self, kind: ImageKind, tmdb_path: Option<&str>) -> Option<String> {
+    /// Where an image is, if it has been downloaded or is the owner's own.
+    pub fn image(&self, kind: ImageKind, path: Option<&str>) -> Option<String> {
+        let path = path?;
+        if let Some(name) = own_name(path) {
+            let file = self.own_pictures.join(name);
+            return Some(file.to_string_lossy().into_owned());
+        }
         self.images
-            .get(&(tmdb_path?.to_owned(), kind.as_str().to_owned()))
+            .get(&(path.to_owned(), kind.as_str().to_owned()))
             .cloned()
     }
 
@@ -742,11 +775,18 @@ impl Snapshot {
 
     fn title_row(&self, item: &Item) -> Option<&Title> {
         let id = self.tmdb_id(item)?;
-        self.titles.get(&(item.kind == Kind::Show, id))
+        self.titles.get(&(item.title_kind(), id))
+    }
+
+    /// The title that gives an item its name. A saga keeps that of its folder:
+    /// TMDB would call it "The Matrix Collection".
+    fn named_row(&self, item: &Item) -> Option<&Title> {
+        self.title_row(item).filter(|_| item.kind != Kind::Saga)
     }
 
     fn info(&self, item: &Item) -> Info {
         let tmdb = self.title_row(item);
+        let named = self.named_row(item);
         let edited = |field| self.overrides.text(&item.key, field).map(str::to_owned);
         let image = |field, kind, path: Option<&String>| {
             let edited = self.overrides.text(&item.key, field);
@@ -757,10 +797,10 @@ impl Snapshot {
             folder_name: item.folder_name.clone(),
             title: merge(
                 edited(Field::Name),
-                tmdb.map(|t| t.title.clone()),
+                named.map(|t| t.title.clone()),
                 item.name.clone(),
             ),
-            original_title: tmdb.and_then(|t| t.original_title.clone()),
+            original_title: named.and_then(|t| t.original_title.clone()),
             year: merge_optional(
                 self.overrides.number(&item.key, Field::Year),
                 tmdb.and_then(|t| t.year),
@@ -810,8 +850,8 @@ impl Snapshot {
             (order.unwrap_or(i32::MAX), year)
         });
         let mut info = self.info(item);
-        // A saga is not matched itself: it starts in the year of its first movie
-        // and borrows that movie's art.
+        // It starts in the year of its first movie and, unless the owner chose
+        // something else, borrows that movie's art.
         if info.year.value.is_none()
             && let Some(first) = movies.first()
         {
@@ -829,6 +869,7 @@ impl Snapshot {
         Saga {
             info,
             movies,
+            collection: self.title_row(item).map(|t| t.title.clone()),
             custom_order,
         }
     }
@@ -968,20 +1009,17 @@ impl Snapshot {
             .collect()
     }
 
-    /// The posters and backdrops of a title and, for a saga, of its movies.
-    pub fn own_images(&self, item: &Item) -> (Vec<String>, Vec<String>) {
-        let movies = self.children(&item.key).filter(|c| c.kind == Kind::Movie);
-        let titles: Vec<&Title> = std::iter::once(item)
-            .chain(movies)
-            .filter_map(|i| self.title_row(i))
-            .collect();
-        let paths = |path: fn(&Title) -> Option<&String>| {
-            titles.iter().copied().filter_map(path).cloned().collect()
-        };
-        (
-            paths(|t| t.poster_path.as_ref()),
-            paths(|t| t.backdrop_path.as_ref()),
-        )
+    /// The poster and backdrop the owner chose for an item.
+    pub fn chosen_art(&self, item: &Item) -> Art {
+        let chosen = |field| self.overrides.text(&item.key, field).map(str::to_owned);
+        (chosen(Field::Poster), chosen(Field::Backdrop))
+    }
+
+    /// Those TMDB uses for an item.
+    pub fn tmdb_art(&self, item: &Item) -> Art {
+        self.title_row(item).map_or((None, None), |title| {
+            (title.poster_path.clone(), title.backdrop_path.clone())
+        })
     }
 
     pub fn library(&self) -> Library {
@@ -1026,7 +1064,7 @@ impl Snapshot {
     pub fn title(&self, item: &Item) -> String {
         merge(
             self.overrides.text(&item.key, Field::Name),
-            self.title_row(item).map(|t| t.title.as_str()),
+            self.named_row(item).map(|t| t.title.as_str()),
             &item.name,
         )
         .value
@@ -1101,7 +1139,7 @@ pub fn tracks(conn: &Connection, file_path: &str) -> Result<Vec<Track>> {
 /// Fills the search index from the library as it is shown, edits included.
 pub fn rebuild_search_index(conn: &mut Connection) -> Result<()> {
     // Images are not indexed, so where they are does not matter.
-    let library = Snapshot::load(conn, Path::new(""))?.library();
+    let library = Snapshot::load(conn, &ImageFolders::default())?.library();
     let tx = conn.transaction()?;
     tx.execute("DELETE FROM search_index", [])?;
     {
@@ -1228,7 +1266,11 @@ mod tests {
     }
 
     fn snapshot(conn: &Connection) -> Snapshot {
-        Snapshot::load(conn, Path::new("cache")).unwrap()
+        let folders = ImageFolders {
+            cache: "cache".into(),
+            own: "own pictures".into(),
+        };
+        Snapshot::load(conn, &folders).unwrap()
     }
 
     /// A show with two numbered seasons, extras, an unreadable folder and a loose video.
@@ -1371,6 +1413,52 @@ mod tests {
         assert_eq!(first.episodes[0].title.value, "Low Tide");
         assert_eq!(first.episodes[1].title.value, "Episode 2");
         assert_eq!(show.loose.len(), 1);
+    }
+
+    #[test]
+    fn a_saga_takes_its_description_and_pictures_from_a_collection() {
+        let conn = open_in_memory();
+        item(&conn, "Movies/Matrix", "saga", None, "Matrix");
+        let first = "Movies/Matrix/1.mkv";
+        item(&conn, first, "movie", Some("Movies/Matrix"), "The Matrix");
+        conn.execute_batch(
+            "INSERT INTO matches VALUES ('Movies/Matrix', 9, 1, 'auto', 0),
+                                        ('Movies/Matrix/1.mkv', 603, 1, 'auto', 0);
+             INSERT INTO tmdb_titles (kind, id, title, overview, poster_path, fetched_at)
+               VALUES ('movie', 603, 'The Matrix', 'A hacker.', '/movie.jpg', 0),
+                      ('movie', 9, 'Another one', 'Wrong.', '/wrong.jpg', 0),
+                      ('collection', 2344, 'The Matrix Collection', 'All of it.', '/saga.jpg', 0);
+             INSERT INTO images VALUES ('/movie.jpg', 'poster', 'movie.jpg', 0),
+                                       ('/saga.jpg', 'poster', 'saga.jpg', 0);",
+        )
+        .unwrap();
+        let saga = || match snapshot(&conn).movie_entry("Movies/Matrix").unwrap() {
+            MovieEntry::Saga(saga) => saga,
+            MovieEntry::Movie(_) => panic!("not a saga"),
+        };
+        let file = |saga: &Saga| saga.info.poster.clone().unwrap();
+
+        // The row it had as a movie does not count: it borrows from its movie.
+        let before = saga();
+        assert_eq!(before.info.tmdb_id, None);
+        assert_eq!(before.info.overview.value, None);
+        assert!(file(&before).ends_with("movie.jpg"));
+
+        crate::db::overrides::set(&conn, "Movies/Matrix", Field::Collection, "2344").unwrap();
+        let chosen = saga();
+        assert_eq!(chosen.collection.as_deref(), Some("The Matrix Collection"));
+        assert_eq!(chosen.info.title.value, "Matrix");
+        assert_eq!(chosen.info.overview.value.as_deref(), Some("All of it."));
+        assert!(file(&chosen).ends_with("saga.jpg"));
+
+        // The owner's own picture wins, and is never looked for on TMDB.
+        crate::db::overrides::set(&conn, "Movies/Matrix", Field::Poster, "own/poster-1.jpg")
+            .unwrap();
+        let path = PathBuf::from(file(&saga()));
+        assert_eq!(path, PathBuf::from("own pictures").join("poster-1.jpg"));
+        let wanted = snapshot(&conn).wanted_images("Movies/Matrix");
+        let wanted: Vec<_> = wanted.iter().map(|w| w.tmdb_path.as_str()).collect();
+        assert_eq!(wanted, ["/movie.jpg"]);
     }
 
     #[test]

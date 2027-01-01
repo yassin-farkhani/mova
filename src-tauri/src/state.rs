@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::db;
 use crate::error::{Error, Result};
-use crate::images::Images;
+use crate::images::{self, ImageFolders, Images};
 use crate::playback::Playback;
 use crate::scanner::worker::{Job, ScanStatus};
 use crate::tmdb::Tmdb;
@@ -17,7 +17,7 @@ use crate::tmdb::Tmdb;
 pub struct Mova {
     db: Mutex<Connection>,
     pub db_path: PathBuf,
-    pub image_dir: PathBuf,
+    pub image_folders: ImageFolders,
     pub tmdb: Tmdb,
     pub images: Images,
     pub playback: Playback,
@@ -29,14 +29,21 @@ impl Mova {
     pub fn new(app: &AppHandle, jobs: Sender<Job>) -> Result<Self> {
         let folder = app.path().app_data_dir().map_err(|_| Error::NoAppFolder)?;
         let cache = app.path().app_cache_dir().map_err(|_| Error::NoAppFolder)?;
-        let image_dir = cache.join("images");
+        // The cache can be emptied at any time; the owner's own pictures stay.
+        let image_folders = ImageFolders {
+            cache: cache.join("images"),
+            own: folder.join("pictures"),
+        };
         std::fs::create_dir_all(&folder)?;
-        std::fs::create_dir_all(&image_dir)?;
+        std::fs::create_dir_all(&image_folders.cache)?;
+        std::fs::create_dir_all(&image_folders.own)?;
         let db_path = folder.join("library.db");
+        let conn = db::open(&db_path)?;
+        images::delete_unused(&conn, &image_folders.own)?;
         Ok(Self {
-            db: Mutex::new(db::open(&db_path)?),
+            db: Mutex::new(conn),
             db_path,
-            image_dir,
+            image_folders,
             tmdb: Tmdb::new()?,
             images: Images::new()?,
             playback: Playback::default(),

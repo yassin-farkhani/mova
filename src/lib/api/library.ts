@@ -61,6 +61,8 @@ export interface Movie extends Info {
 
 export interface Saga extends Info {
   movies: Movie[];
+  /** The collection of TMDB the owner chose, by its name there. */
+  collection: string | null;
   /** The owner put them in order; otherwise they go by year. */
   customOrder: boolean;
 }

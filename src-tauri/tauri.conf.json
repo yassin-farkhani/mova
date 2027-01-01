@@ -44,7 +44,7 @@
       },
       "assetProtocol": {
         "enable": true,
-        "scope": ["$APPCACHE/images/**"]
+        "scope": ["$APPCACHE/images/**", "$APPDATA/pictures/**"]
       },
       "dangerousDisableAssetCspModification": ["style-src"]
     }

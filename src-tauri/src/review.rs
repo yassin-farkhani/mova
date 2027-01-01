@@ -345,15 +345,14 @@ pub fn number_episodes(
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
     use crate::db::open_in_memory;
+    use crate::images::ImageFolders;
     use crate::scanner::{store::save_entry, walk::read_entry};
     use crate::testing::TempDir;
 
     fn library(conn: &Connection) -> Snapshot {
-        Snapshot::load(conn, Path::new("")).unwrap()
+        Snapshot::load(conn, &ImageFolders::default()).unwrap()
     }
 
     fn scanned(files: &[&str]) -> Connection {

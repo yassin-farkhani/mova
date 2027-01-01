@@ -11,16 +11,15 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::db;
 use crate::db::overrides::{self, Edit, EditedEntry, Field};
 use crate::error::{Error, Result};
-use crate::images::{self, ImageKind, Wanted, is_image_path};
-use crate::library::{self, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
+use crate::images::{self, ImageKind, Wanted, is_image_path, is_own_path};
+use crate::library::{self, Art, Kind, Library, MovieEntry, SearchHit, Show, Snapshot, Track};
 use crate::playback::{self, TrackChoice, VideoSubtitles};
 use crate::review::{self, Candidate, EpisodeNumber, ReviewItem};
-use crate::scanner::enrich;
 use crate::scanner::worker::{Job, LIBRARY_CHANGED, ScanStatus, tell_page};
 use crate::secrets::TmdbKey;
 use crate::settings::{self, Preferences};
 use crate::state::Mova;
-use crate::tmdb;
+use crate::tmdb::{self, model::Picture};
 use crate::updates::{self, Release};
 
 /// The build of libmpv that Mova ships, with its source (docs/player-proof.md).
@@ -154,7 +153,7 @@ pub async fn open_music(app: AppHandle, file: PathBuf) -> Result<()> {
 /// How much room the cached pictures take, in bytes.
 #[tauri::command]
 pub async fn image_cache_size(app: AppHandle) -> Result<u64> {
-    run(app, |mova| images::size(&mova.image_dir)).await
+    run(app, |mova| images::size(&mova.image_folders.cache)).await
 }
 
 #[tauri::command]
@@ -352,7 +351,7 @@ pub async fn scan_status(app: AppHandle) -> Result<ScanStatus> {
 }
 
 fn snapshot(mova: &Mova) -> Result<Snapshot> {
-    Snapshot::load(&mova.db(), &mova.image_dir)
+    Snapshot::load(&mova.db(), &mova.image_folders)
 }
 
 #[tauri::command]
@@ -436,7 +435,7 @@ pub async fn search_match_again(app: AppHandle, key: String) -> Result<()> {
     .await
 }
 
-/// Searches TMDB for a movie or show with the owner's own words.
+/// Searches TMDB for a movie, a show or a saga as a whole, with the owner's own words.
 #[tauri::command]
 pub async fn search_tmdb(
     app: AppHandle,
@@ -451,7 +450,7 @@ pub async fn search_tmdb(
         if query.is_empty() {
             return Ok(vec![]);
         }
-        let found = mova.tmdb.search(enrich::title_kind(item), query, year)?;
+        let found = mova.tmdb.search(item.title_kind(), query, year)?;
         Ok(found.into_iter().map(Candidate::from).collect())
     })
     .await
@@ -463,30 +462,66 @@ pub struct TitleImages {
     backdrops: Vec<String>,
 }
 
-/// The posters and backdrops the owner can choose from, as TMDB paths: the one
-/// TMDB uses first. A saga offers those of its movies.
+/// The posters and backdrops the owner can choose from, as an edit calls them:
+/// the one in use, the one of TMDB, and the rest. A saga also offers those of
+/// its movies. `tmdb_id` is for a match that is not saved yet.
 #[tauri::command]
-pub async fn title_images(app: AppHandle, key: String) -> Result<TitleImages> {
+pub async fn title_images(
+    app: AppHandle,
+    key: String,
+    tmdb_id: Option<i64>,
+) -> Result<TitleImages> {
     const POSTERS: usize = 16;
     const BACKDROPS: usize = 9;
     run(app, move |mova| {
         let library = snapshot(mova)?;
         let item = library.item(&key).ok_or(Error::NotFound(key))?;
-        let (mut posters, mut backdrops) = library.own_images(item);
-        if let Some(id) = library.tmdb_id(item) {
-            let found = mova.tmdb.pictures(enrich::title_kind(item), id)?;
-            posters.extend(found.posters.into_iter().map(|p| p.file_path));
-            backdrops.extend(found.backdrops.into_iter().map(|p| p.file_path));
+        let saved = library.tmdb_id(item);
+        let mut posters = Vec::new();
+        let mut backdrops = Vec::new();
+        let mut offer = |(poster, backdrop): Art| {
+            posters.extend(poster);
+            backdrops.extend(backdrop);
+        };
+        offer(library.chosen_art(item));
+        if tmdb_id.is_none() || tmdb_id == saved {
+            offer(library.tmdb_art(item));
         }
-        let first = |paths: Vec<String>, count| {
+        if let Some(id) = tmdb_id.or(saved) {
+            let found = mova.tmdb.pictures(item.title_kind(), id)?;
+            let paths = |list: Vec<Picture>, count| list.into_iter().take(count);
+            posters.extend(paths(found.posters, POSTERS).map(|p| p.file_path));
+            backdrops.extend(paths(found.backdrops, BACKDROPS).map(|p| p.file_path));
+        }
+        for movie in library
+            .children(&item.key)
+            .filter(|c| c.kind == Kind::Movie)
+        {
+            let (poster, backdrop) = library.tmdb_art(movie);
+            posters.extend(poster);
+            backdrops.extend(backdrop);
+        }
+        let known = |paths: Vec<String>| {
             let mut seen = HashSet::new();
-            let new = |path: &String| is_image_path(path) && seen.insert(path.clone());
-            paths.into_iter().filter(new).take(count).collect()
+            let new = |path: &String| {
+                (is_image_path(path) || is_own_path(path)) && seen.insert(path.clone())
+            };
+            paths.into_iter().filter(new).collect()
         };
         Ok(TitleImages {
-            posters: first(posters, POSTERS),
-            backdrops: first(backdrops, BACKDROPS),
+            posters: known(posters),
+            backdrops: known(backdrops),
         })
+    })
+    .await
+}
+
+/// Keeps a copy of a picture the owner chose from the PC; returns what an edit
+/// calls it. The page reads and shrinks it, so Rust opens no file by its path.
+#[tauri::command]
+pub async fn keep_picture(app: AppHandle, kind: ImageKind, bytes: Vec<u8>) -> Result<String> {
+    run(app, move |mova| {
+        images::keep_own(&mova.image_folders.own, kind, &bytes)
     })
     .await
 }
@@ -499,15 +534,15 @@ pub async fn cache_images(
     paths: Vec<String>,
 ) -> Result<HashMap<String, String>> {
     run(app, move |mova| {
-        let wanted = paths.iter().map(|path| Wanted {
+        let wanted = paths.iter().filter(|p| !is_own_path(p)).map(|path| Wanted {
             kind,
             tmdb_path: path.clone(),
         });
         // Its own connection, so other commands do not wait for the downloads.
         let conn = db::open(&mova.db_path)?;
         mova.images
-            .cache(&conn, &mova.image_dir, wanted.collect())?;
-        let library = Snapshot::load(&conn, &mova.image_dir)?;
+            .cache(&conn, &mova.image_folders.cache, wanted.collect())?;
+        let library = Snapshot::load(&conn, &mova.image_folders)?;
         let file = |path: String| Some((library.image(kind, Some(&path))?, path));
         let files = paths.into_iter().filter_map(file);
         Ok(files.map(|(file, path)| (path, file)).collect())

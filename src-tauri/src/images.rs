@@ -1,13 +1,13 @@
 //! Posters, backdrops and stills: downloaded from TMDB once, resized to what the
 //! screens show and kept in the cache folder, where the page can load them.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::fs;
 use std::io::{Cursor, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
@@ -73,6 +73,15 @@ pub struct Wanted {
     pub tmdb_path: String,
 }
 
+/// Where the pictures are.
+#[derive(Debug, Clone, Default)]
+pub struct ImageFolders {
+    /// Those of TMDB. They can be downloaded again.
+    pub cache: PathBuf,
+    /// Copies of the pictures the owner chose from the PC.
+    pub own: PathBuf,
+}
+
 /// Deletes every cached picture. Nothing else is kept in that folder.
 pub fn clear(conn: &Connection, folder: &Path) -> Result<()> {
     conn.execute("DELETE FROM images", [])?;
@@ -104,6 +113,51 @@ pub fn is_image_path(path: &str) -> bool {
     (1..=100).contains(&name.len())
         && name.bytes().all(plain)
         && ["jpg", "jpeg", "png"].contains(&extension)
+}
+
+/// What an edit says for a picture of the owner: "own/name.jpg".
+const OWN: &str = "own/";
+
+/// The file name of one of the owner's own pictures, if that is what this is.
+pub fn own_name(path: &str) -> Option<&str> {
+    let name = path.strip_prefix(OWN)?;
+    is_image_path(&format!("/{name}")).then_some(name)
+}
+
+pub fn is_own_path(path: &str) -> bool {
+    own_name(path).is_some()
+}
+
+/// Keeps a picture the owner chose; returns what an edit calls it.
+pub fn keep_own(folder: &Path, kind: ImageKind, bytes: &[u8]) -> Result<String> {
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err(Error::Image("it is too large".into()));
+    }
+    let jpeg = prepare(kind, bytes)?;
+    let at = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let name = format!("{}-{at}.jpg", kind.as_str());
+    fs::write(folder.join(&name), jpeg)?;
+    Ok(format!("{OWN}{name}"))
+}
+
+/// Deletes the owner's pictures that no edit uses any more. The edit panel can
+/// still be about to use one, so this is only for when Mova starts.
+pub fn delete_unused(conn: &Connection, folder: &Path) -> Result<()> {
+    let used: HashSet<String> = conn
+        .prepare("SELECT value FROM overrides WHERE field IN ('poster', 'backdrop')")?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let path = format!("{OWN}{}", entry.file_name().to_string_lossy());
+        if is_own_path(&path) && !used.contains(&path) {
+            // One that is in use somewhere can wait until the next time.
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+    Ok(())
 }
 
 pub struct Images {
@@ -260,6 +314,7 @@ mod tests {
 
     use super::*;
     use crate::db::open_in_memory;
+    use crate::db::overrides::{self, Field};
     use crate::testing::TempDir;
 
     fn picture(width: u32, height: u32, format: ImageFormat) -> Vec<u8> {
@@ -297,6 +352,28 @@ mod tests {
             "/a.jpg?x",
         ] {
             assert!(!is_image_path(wrong), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn keeps_own_pictures_until_no_edit_uses_them() {
+        let conn = open_in_memory();
+        let folder = TempDir::new();
+        let png = picture(800, 1200, ImageFormat::Png);
+        let used = keep_own(folder.path(), ImageKind::Poster, &png).unwrap();
+        let unused = keep_own(folder.path(), ImageKind::Backdrop, &png).unwrap();
+        let file = |path: &str| folder.path().join(own_name(path).unwrap());
+        assert_eq!(size(&fs::read(file(&used)).unwrap()), (400, 600));
+        assert!(keep_own(folder.path(), ImageKind::Poster, b"<html>").is_err());
+
+        overrides::set(&conn, "Movies/A", Field::Poster, &used).unwrap();
+        fs::write(folder.path().join("notes.txt"), "").unwrap();
+        delete_unused(&conn, folder.path()).unwrap();
+        assert!(file(&used).exists());
+        assert!(!file(&unused).exists());
+        assert!(folder.path().join("notes.txt").exists());
+        for wrong in ["own/", "own/../a.jpg", "own/a/b.jpg", "own//a.jpg", "a.jpg"] {
+            assert!(!is_own_path(wrong), "{wrong}");
         }
     }
 

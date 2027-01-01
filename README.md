@@ -16,7 +16,7 @@ Mova plays the movies and shows you own from one folder on your PC. It reads `Mo
 - **Sagas and seasons.** Two or more movies in a folder make a saga. Shows are read by season, and miniseries need no season folder.
 - **Its own player.** Hardware decoding, audio and subtitle tracks, speed, and the next episode at the end of each one. It goes on where you left off, with the tracks you chose. Subtitles look the way you want (font, size, colors, outline, place) and load from the video's folder or from anywhere on the PC.
 - **Sound.** Soft tones when you move, open and go back, and your own background music if you pick a file. Both stay quiet while you watch something.
-- **Yours to correct.** Change names, posters, matches, episode numbers or the order of a saga. What Mova is not sure about waits in a review list.
+- **Yours to correct.** Change names, matches, episode numbers or the order of a saga. Sagas can take their description from TMDB, and any picture on your PC can be a poster or a backdrop. What Mova is not sure about waits in a review list.
 - **Works offline.** Details and pictures are fetched once and kept.
 - **Private.** No account and no telemetry. Mova only talks to TMDB and, when it starts, asks GitHub whether there is a newer version.
 

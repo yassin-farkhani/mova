@@ -2,11 +2,13 @@
 
 use serde::{Deserialize, Deserializer};
 
-/// Whether a title is a movie or a show: TMDB numbers them apart.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Whether a title is a movie, a show or a saga: TMDB numbers them apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TitleKind {
     Movie,
     Tv,
+    /// A saga as a whole, with its own description and pictures.
+    Collection,
 }
 
 impl TitleKind {
@@ -15,6 +17,16 @@ impl TitleKind {
         match self {
             TitleKind::Movie => "movie",
             TitleKind::Tv => "tv",
+            TitleKind::Collection => "collection",
+        }
+    }
+
+    pub fn parse(text: &str) -> Self {
+        // The table's CHECK allows nothing else.
+        match text {
+            "tv" => TitleKind::Tv,
+            "collection" => TitleKind::Collection,
+            _ => TitleKind::Movie,
         }
     }
 }
@@ -99,7 +111,7 @@ pub struct Picture {
     pub file_path: String,
 }
 
-/// The pictures of a movie or show, the best rated first.
+/// The pictures of a title, the best rated first.
 #[derive(Debug, Default, Deserialize)]
 pub struct Pictures {
     #[serde(default)]
@@ -108,7 +120,7 @@ pub struct Pictures {
     pub backdrops: Vec<Picture>,
 }
 
-/// The details of a movie or show.
+/// The details of a title. A collection only has a name, an overview and pictures.
 #[derive(Debug, Deserialize)]
 pub struct Details {
     pub id: i64,

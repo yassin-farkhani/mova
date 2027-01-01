@@ -6,35 +6,55 @@
 </script>
 
 <script lang="ts">
-  // Chooses the poster and the backdrop of a movie, saga or show.
+  // Chooses the poster and the backdrop of a movie, saga or show: from TMDB, or
+  // any picture of the PC.
   import { onMount } from "svelte";
   import { imageUrl } from "#lib/api/images.ts";
   import type { Entry } from "#lib/api/library.ts";
-  import { cacheImages, titleImages } from "#lib/api/review.ts";
+  import { cacheImages, keepPicture, titleImages } from "#lib/api/review.ts";
+  import Icon from "#lib/components/Icon.svelte";
+  import { readPicture } from "./picture.ts";
 
-  let { entry, chosen, onchoose }: { entry: Entry; chosen: Pictures; onchoose: (kind: "poster" | "backdrop", path: string) => void } = $props();
+  type Kind = "poster" | "backdrop";
+
+  let {
+    entry,
+    tmdbId,
+    chosen,
+    onchoose,
+  }: {
+    entry: Entry;
+    /** A new match that is not saved yet; null for "Not on TMDB". */
+    tmdbId?: number | null;
+    chosen: Pictures;
+    onchoose: (kind: Kind, path: string) => void;
+  } = $props();
 
   interface Row {
-    kind: "poster" | "backdrop";
+    kind: Kind;
     title: string;
     paths: string[];
     files: Record<string, string>;
   }
-  let rows: Row[] = $state([]);
+  let rows: Row[] = $state([
+    { kind: "poster", title: "Poster", paths: [], files: {} },
+    { kind: "backdrop", title: "Backdrop", paths: [], files: {} },
+  ]);
+  let input: HTMLInputElement;
+  let adding: Row | undefined;
   let status = $state("Looking for pictures on TMDB…");
 
   onMount(async () => {
     try {
-      const { posters, backdrops } = await titleImages(entry.key);
-      status = posters.length + backdrops.length === 0 ? "TMDB has no pictures for this one." : "";
-      rows = [
-        { kind: "poster", title: "Poster", paths: posters, files: {} },
-        { kind: "backdrop", title: "Backdrop", paths: backdrops, files: {} },
-      ];
+      const { posters, backdrops } = tmdbId === null ? { posters: [], backdrops: [] } : await titleImages(entry.key, tmdbId);
+      status = posters.length + backdrops.length === 0 ? "TMDB has no pictures for this one. You can use your own." : "";
       for (const row of rows) {
-        cacheImages(row.kind, row.paths).then(
+        const paths = row.kind === "poster" ? posters : backdrops;
+        // One of the owner's own may have come first.
+        row.paths = [...row.paths, ...paths];
+        cacheImages(row.kind, paths).then(
           (files) => {
-            row.files = files;
+            Object.assign(row.files, files);
           },
           (error) => {
             status = String(error);
@@ -45,6 +65,29 @@
       status = String(error);
     }
   });
+
+  function add(row: Row) {
+    adding = row;
+    // Or the same file twice would not count as a change.
+    input.value = "";
+    input.click();
+  }
+
+  async function onpicked() {
+    const file = input.files?.[0];
+    const row = adding;
+    if (!file || !row) return;
+    status = "Reading the picture…";
+    try {
+      const path = await keepPicture(row.kind, await readPicture(file, row.kind));
+      Object.assign(row.files, await cacheImages(row.kind, [path]));
+      row.paths = [path, ...row.paths];
+      onchoose(row.kind, path);
+      status = "";
+    } catch (error) {
+      status = String(error instanceof Error ? error.message : error);
+    }
+  }
 
   const isChosen = (row: Row, path: string) => (chosen[row.kind] === undefined ? row.files[path] !== undefined && row.files[path] === entry[row.kind] : chosen[row.kind] === path);
 
@@ -57,23 +100,26 @@
   }
 </script>
 
+<input bind:this={input} type="file" accept="image/*" hidden onchange={onpicked} />
 {#each rows as row (row.kind)}
-  {#if row.paths.length > 0}
-    <h3>{row.title}</h3>
-    <div class={["row", row.kind]} role="toolbar" tabindex="-1" aria-label={row.title} {onkeydown}>
-      {#each row.paths as path, i (path)}
-        <button
-          class={{ chosen: isChosen(row, path) }}
-          tabindex={i === Math.max(0, row.paths.findIndex((p) => isChosen(row, p))) ? 0 : -1}
-          aria-label="{row.title} {i + 1}"
-          aria-pressed={isChosen(row, path)}
-          onclick={() => onchoose(row.kind, path)}
-        >
-          {#if row.files[path]}<img src={imageUrl(row.files[path])} alt="" draggable="false" />{/if}
-        </button>
-      {/each}
-    </div>
-  {/if}
+  <h3>{row.title}</h3>
+  <div class={["row", row.kind]} role="toolbar" tabindex="-1" aria-label={row.title} {onkeydown}>
+    <button class="add" tabindex={row.paths.length === 0 ? 0 : -1} aria-label="{row.title} from this PC" onclick={() => add(row)}>
+      <Icon name="plus" size={30} />
+      <span>From this PC</span>
+    </button>
+    {#each row.paths as path, i (path)}
+      <button
+        class={{ chosen: isChosen(row, path) }}
+        tabindex={i === Math.max(0, row.paths.findIndex((p) => isChosen(row, p))) ? 0 : -1}
+        aria-label="{row.title} {i + 1}"
+        aria-pressed={isChosen(row, path)}
+        onclick={() => onchoose(row.kind, path)}
+      >
+        {#if row.files[path]}<img src={imageUrl(row.files[path])} alt="" draggable="false" />{/if}
+      </button>
+    {/each}
+  </div>
 {/each}
 {#if status}<p role="status">{status}</p>{/if}
 
@@ -111,6 +157,20 @@
     outline: none;
     scroll-margin: 0 60px;
     transition: box-shadow 200ms var(--ease-out);
+  }
+  .add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 2px dashed rgba(185, 155, 255, 0.7);
+    background: rgba(185, 155, 255, 0.1);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 800;
   }
   .backdrop button {
     width: 320px;

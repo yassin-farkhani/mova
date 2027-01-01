@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Finds a movie or show on TMDB: a search and its results as tiles. Used by
+  // Finds a movie, a show or a saga on TMDB: a search and its results as tiles. Used by
   // the edit panel and by Review matches.
   import { onMount } from "svelte";
   import { imageUrl } from "#lib/api/images.ts";
@@ -13,7 +13,7 @@
     selected = $bindable(),
     onuse,
   }: {
-    /** Tells movies from shows. */
+    /** Tells movies, shows and sagas apart. */
     itemKey: string;
     query: string;
     /** What Mova found by itself; without it, the search starts at once. */

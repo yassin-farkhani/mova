@@ -42,9 +42,9 @@ Ask before adding any dependency that is not listed here.
 - **Events** Rust → UI: `library://scan-progress`, `library://changed`, `review://changed`. The player's own events come from the libmpv plugin.
 - **Playback** runs through libmpv inside the main window: the window is solid black (`transparent: false`, so the desktop never shows through), mpv draws below the WebView, whose own background is transparent, and the page turns transparent while a video plays. Nothing may use `backdrop-filter` over the video (the WebView cannot see it): player UI uses solid or gradient fills, as in the player mockups. Rust listens to the same mpv events as the page and saves progress every 5 s, on pause, on stop and when the window closes (`playback.rs`).
 - **Video files and folders are read-only.** Never write, rename, move or delete anything under the Mova folder, except creating `Movies` and `Shows` when they are missing.
-- **Edits stay in Mova**: every user edit (name, year, overview, match, images, season or episode number, saga order, "not part of the show") is an override row in the database, applied on top of what the folders and TMDB say. Resetting a field deletes its override.
+- **Edits stay in Mova**: every user edit (name, year, overview, match, images, season or episode number, saga order, "not part of the show") is an override row in the database, applied on top of what the folders and TMDB say. Resetting a field deletes its override. A saga has no match of its own: the owner can choose a TMDB collection for it, kept as an override, which gives its overview and pictures but never its name.
 - **Identity**: every item is keyed by its path relative to the Mova folder (folder for movies-in-folders, sagas, shows and seasons; file for movies and episodes), plus size and mtime for files. Overrides use the same key so they survive rescans.
-- **Data locations**: database, settings and image cache under Tauri's app data, config and cache dirs, never next to the videos. Images load through the asset protocol, scoped to the cache dir.
+- **Data locations**: database, settings and image cache under Tauri's app data, config and cache dirs, never next to the videos. Pictures the owner picks from the PC are copied, shrunk, to `pictures` in the app data dir, so emptying the cache never loses them; copies no edit uses are deleted when Mova starts. Images load through the asset protocol, scoped to those two folders.
 - **CSP**: a strict `security.csp` (no `csp: null`): self, Tauri IPC, the asset protocol for the image cache and the background music. TMDB and GitHub are only called from Rust.
 
 ### Folder rules
@@ -91,6 +91,7 @@ The owner chose these while trying the app. Do not undo them.
 - Enter on a shelf opens the page; on Continue it plays.
 - Searching for a show's name does not list all its episodes.
 - Player controls are smaller than in the mockups. Keep new player UI compact too.
+- While the controls are hidden, the arrows and M do not bring them up: seeking shows only the seconds (quick presses add up), and the volume only its own bar.
 - No chapter marks on the seek bar and no library meter in the top pill.
 - White keycaps on buttons (`mv-tag`) are off by default, with a setting. The corner hints stay, and no hint names two keys that do the same thing.
 - Esc on Movies asks whether to quit, with Stay selected first.

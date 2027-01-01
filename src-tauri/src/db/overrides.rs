@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::now;
 use crate::error::{Error, Result};
-use crate::images::is_image_path;
+use crate::images::{is_image_path, is_own_path};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,8 +16,11 @@ pub enum Field {
     Name,
     Year,
     Overview,
+    /// As TMDB gives it, or one of the owner's own pictures.
     Poster,
     Backdrop,
+    /// The collection of TMDB that a saga is.
+    Collection,
     /// Season number of a folder, or episode number of a file. Season 0 is "Specials".
     Number,
     /// The season a loose video belongs to.
@@ -29,12 +32,13 @@ pub enum Field {
 }
 
 impl Field {
-    pub const ALL: [Field; 9] = [
+    pub const ALL: [Field; 10] = [
         Field::Name,
         Field::Year,
         Field::Overview,
         Field::Poster,
         Field::Backdrop,
+        Field::Collection,
         Field::Number,
         Field::Season,
         Field::Order,
@@ -48,6 +52,7 @@ impl Field {
             Field::Overview => "overview",
             Field::Poster => "poster",
             Field::Backdrop => "backdrop",
+            Field::Collection => "collection",
             Field::Number => "number",
             Field::Season => "season",
             Field::Order => "order",
@@ -60,10 +65,11 @@ impl Field {
             Field::Name if value.trim().is_empty() => {
                 return Err(Error::Invalid("The name cannot be empty".into()));
             }
-            Field::Poster | Field::Backdrop if !is_image_path(value) => {
-                return Err(Error::Invalid("This is not a TMDB image".into()));
+            Field::Poster | Field::Backdrop if !is_image_path(value) && !is_own_path(value) => {
+                return Err(Error::Invalid("This is not a picture Mova knows".into()));
             }
             Field::Name | Field::Overview | Field::Poster | Field::Backdrop => return Ok(()),
+            Field::Collection => 1..=i64::from(i32::MAX),
             Field::Year => 1870..=2200,
             Field::Number | Field::Season | Field::Order => 0..=9999,
             Field::Excluded => 1..=1,

@@ -202,7 +202,7 @@ impl Worker {
     }
 
     fn renew_images(&mut self) -> Result<()> {
-        let folder = self.app.state::<Mova>().image_dir.clone();
+        let folder = self.app.state::<Mova>().image_folders.cache.clone();
         images::clear(&self.conn, &folder)?;
         self.changed = true;
         self.scan_all()
@@ -271,8 +271,10 @@ impl Worker {
         }
         let app = self.app.clone();
         let mova = app.state::<Mova>();
-        let wanted = Snapshot::load(&self.conn, &mova.image_dir)?.wanted_images(key);
-        let result = mova.images.cache(&self.conn, &mova.image_dir, wanted);
+        let wanted = Snapshot::load(&self.conn, &mova.image_folders)?.wanted_images(key);
+        let result = mova
+            .images
+            .cache(&self.conn, &mova.image_folders.cache, wanted);
         if let Err(Error::ImageUnreachable(_)) = result {
             self.offline = true;
         }

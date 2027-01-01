@@ -35,7 +35,7 @@ export interface ReviewItem {
   files: { key: string; name: string }[];
 }
 
-export type Field = "name" | "year" | "overview" | "poster" | "backdrop" | "number" | "season" | "order" | "excluded";
+export type Field = "name" | "year" | "overview" | "poster" | "backdrop" | "collection" | "number" | "season" | "order" | "excluded";
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -64,11 +64,16 @@ export const pickMatch = (key: string, tmdbId: number) => invoke<void>("pick_mat
 export const keepFolderName = (key: string) => invoke<void>("keep_folder_name", { key });
 /** Forgets a match, so Mova looks for one by itself again. */
 export const searchMatchAgain = (key: string) => invoke<void>("search_match_again", { key });
-/** Searches with the owner's own words; the key tells movies from shows. */
+/** Searches with the owner's own words; the key tells movies, shows and sagas apart. */
 export const searchTmdb = (key: string, query: string, year?: number) =>
   invoke<Candidate[]>("search_tmdb", { key, query, year });
-/** The posters and backdrops to choose from, as TMDB paths, the one TMDB uses first. */
-export const titleImages = (key: string) => invoke<{ posters: string[]; backdrops: string[] }>("title_images", { key });
+/**
+ * The posters and backdrops to choose from, as an edit calls them, the one in use first.
+ * `tmdbId` is for a match that is not saved yet.
+ */
+export const titleImages = (key: string, tmdbId?: number) => invoke<{ posters: string[]; backdrops: string[] }>("title_images", { key, tmdbId });
+/** Keeps a copy of the owner's own picture, as JPEG; returns what an edit calls it. */
+export const keepPicture = (kind: "poster" | "backdrop", jpeg: Uint8Array) => invoke<string>("keep_picture", { kind, bytes: Array.from(jpeg) });
 /** Downloads pictures to choose from; returns the file of each path that has one. */
 export const cacheImages = (kind: "poster" | "backdrop", paths: string[]) => invoke<Record<string, string>>("cache_images", { kind, paths });
 

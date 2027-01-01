@@ -1,24 +1,14 @@
 //! Completes a movie, saga or show with what TMDB knows about it.
 
-use std::path::Path;
-
 use rusqlite::Connection;
 
 use crate::error::{Error, Result};
+use crate::images::ImageFolders;
 use crate::library::{Item, Kind, MatchState, Snapshot};
 use crate::names;
 use crate::scanner::walk::split_extension;
 use crate::tmdb::matching::{Reading, Verdict};
-use crate::tmdb::model::TitleKind;
 use crate::tmdb::{Tmdb, store};
-
-pub fn title_kind(item: &Item) -> TitleKind {
-    if item.kind == Kind::Show {
-        TitleKind::Tv
-    } else {
-        TitleKind::Movie
-    }
-}
 
 /// The ways to read an item's name, the most likely first.
 fn readings(item: &Item, saga: Option<&Item>) -> Vec<Reading> {
@@ -57,7 +47,7 @@ fn readings(item: &Item, saga: Option<&Item>) -> Vec<Reading> {
 
 /// Searches for what has no match yet. Returns whether anything changed.
 pub fn identify(conn: &mut Connection, tmdb: &Tmdb, entry: &str) -> Result<bool> {
-    let snapshot = Snapshot::load(conn, Path::new(""))?;
+    let snapshot = Snapshot::load(conn, &ImageFolders::default())?;
     let Some(top) = snapshot.item(entry) else {
         return Ok(false);
     };
@@ -71,7 +61,7 @@ pub fn identify(conn: &mut Connection, tmdb: &Tmdb, entry: &str) -> Result<bool>
         if !store::needs_match(conn, &item.key)? {
             continue;
         }
-        let verdict = tmdb.identify(title_kind(item), &readings(item, saga))?;
+        let verdict = tmdb.identify(item.title_kind(), &readings(item, saga))?;
         let (state, id, confidence, candidates) = match verdict {
             Verdict::Clear(c) => (
                 MatchState::Auto,
@@ -90,7 +80,7 @@ pub fn identify(conn: &mut Connection, tmdb: &Tmdb, entry: &str) -> Result<bool>
 /// Fetches the details of what is matched, where they are missing or old.
 /// Returns whether anything changed.
 pub fn describe(conn: &mut Connection, tmdb: &Tmdb, entry: &str) -> Result<bool> {
-    let snapshot = Snapshot::load(conn, Path::new(""))?;
+    let snapshot = Snapshot::load(conn, &ImageFolders::default())?;
     let Some(top) = snapshot.item(entry) else {
         return Ok(false);
     };
@@ -99,7 +89,7 @@ pub fn describe(conn: &mut Connection, tmdb: &Tmdb, entry: &str) -> Result<bool>
         let Some(id) = snapshot.tmdb_id(item) else {
             continue;
         };
-        let kind = title_kind(item);
+        let kind = item.title_kind();
         let incomplete = item.kind == Kind::Show && snapshot.has_unlisted_episodes(item);
         if store::needs_title(conn, kind, id, incomplete)? {
             match tmdb.details(kind, id) {
